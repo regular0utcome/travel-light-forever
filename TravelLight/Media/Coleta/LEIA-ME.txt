@@ -1,0 +1,48 @@
+Travel Light — herb and ore icons and spots, inns and services /
+ícones e lugares de ervas e minérios, estalagens e serviços
+
+English
+-------
+
+The icons in this folder (Erva\ and Minerio\) were copied from the GatherMate2
+addon, and the gathering spots in Dados.lua were generated from GatherMate2_Data
+(Wowhead data collected by kagaro and Xinhuan, version v42.0, "forever" data).
+
+GatherMate2 — Copyright (C) 2010 kagaro, xinhuan, nevcairiel
+Distributed under the GNU General Public License, version 2 or later
+(original notice in GatherMate2-LICENSE.txt; full license text at
+https://www.gnu.org/licenses/old-licenses/gpl-2.0.html).
+
+They are included so that Travel Light works without any other addon installed.
+If this addon is passed on to other people, these files stay under the GPL.
+
+Inns and services
+The positions of the innkeepers (D.estalagens) and of the services (D.servicos:
+repair, mailbox, bank, auction house, trainers, stable masters) in Dados.lua come
+from the cMaNGOS database for the classic world
+(https://github.com/cmangos/classic-db), distributed under the GNU General Public
+License, version 3 (full text in classic-db-LICENSE.txt). The icons the compass
+shows for them are the game's own (the same as the minimap's tracking icons).
+
+Português
+---------
+
+Os ícones desta pasta (Erva/ e Minerio/) foram copiados do addon GatherMate2,
+e os lugares de coleta em Dados.lua foram gerados a partir do GatherMate2_Data
+(dados do Wowhead reunidos por kagaro e Xinhuan, versão v42.0, dados "forever").
+
+GatherMate2 — Copyright (C) 2010 kagaro, xinhuan, nevcairiel
+Distribuído sob a GNU General Public License, versão 2 ou posterior
+(aviso original em GatherMate2-LICENSE.txt; texto completo da licença em
+https://www.gnu.org/licenses/old-licenses/gpl-2.0.html).
+
+Eles vêm junto para o Travel Light funcionar sem nenhum outro addon instalado.
+Se este addon for distribuído a outras pessoas, estes arquivos continuam sob a GPL.
+
+Estalagens e serviços
+As posições dos estalajadeiros (D.estalagens) e dos serviços (D.servicos: reparo,
+correio, banco, leilão, treinadores, mestres de estábulo) em Dados.lua vêm do
+banco de dados do cMaNGOS para o mundo clássico
+(https://github.com/cmangos/classic-db), distribuído sob a GNU General Public
+License, versão 3 (texto completo em classic-db-LICENSE.txt). Os ícones mostrados
+na bússola são os do próprio jogo (os mesmos do rastreamento do minimapa).

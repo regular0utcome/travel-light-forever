@@ -1,0 +1,11 @@
+<Bindings>
+  <Binding name="TRAVELLIGHT_PEEK" header="TRAVELLIGHT" category="ADDONS" runOnUp="true">
+    TravelLight_Peek(keystate)
+  </Binding>
+  <Binding name="TRAVELLIGHT_TOGGLE" category="ADDONS">
+    TravelLight_Toggle()
+  </Binding>
+  <Binding name="TRAVELLIGHT_ONOFF" category="ADDONS">
+    TravelLight_OnOff()
+  </Binding>
+</Bindings>

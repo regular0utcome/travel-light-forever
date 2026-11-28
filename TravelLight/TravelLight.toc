@@ -1,0 +1,24 @@
+## Interface: 16001
+## Title: Travel Light
+## Notes: Travel light: the interface fades out while you walk, and a discreet compass shows the way. Needs no other addon. /tl opens the options.
+## Notes-ptBR: Viaje leve: a interface some enquanto você anda, e uma bússola discreta mostra o caminho. Não depende de nenhum outro addon. /tl abre as opções.
+## Version: 1.24.0
+## SavedVariables: TravelLightDB
+## IconTexture: Interface\Icons\Spell_Nature_Invisibilty
+## AddonCompartmentFunc: TravelLight_OpenOptions
+## X-Website: https://github.com/regular0utcome/travel-light-forever
+
+Locales\Core.lua
+Locales\ptBR.lua
+TravelLight.lua
+Minimapa.lua
+Widgets.lua
+Sussurro.lua
+MapaZona.lua
+Bussola.lua
+Dados.lua
+Pontos.lua
+Mundo.lua
+NaTela.lua
+Brilho.lua
+Opcoes.lua
