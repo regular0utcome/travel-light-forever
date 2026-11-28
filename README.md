@@ -24,14 +24,6 @@ It needs no other addon, and everything is set in an options window inside the g
 - **Stays off in dungeons, raids, battlegrounds and arenas.**
 - **In English and Brazilian Portuguese**, following your game client.
 
-## Installation
-
-1. Download the addon: on this page, click **Code → Download ZIP**.
-2. Open the ZIP and copy the **`TravelLight`** folder into `World of Warcraft\_forever_\Interface\AddOns\`. The folder must be named exactly `TravelLight`.
-3. Restart the game completely. A `/reload` isn't enough for a newly installed addon.
-4. In the game, type **`/tl`** to open the options.
-
-To update, replace the `TravelLight` folder with the new one. Your settings stay as they are. They are saved per account, so all your characters share them.
 
 ## How it works
 
