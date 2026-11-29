@@ -11,6 +11,11 @@
 --
 -- Visual: linha dourada com brilho, letras serifadas (N em ouro), missão como
 -- um feixe de luz dourado que desce até a linha e o alfinete como um feixe azul.
+--
+-- Opcionais (desligados por padrão): as outras missões por perto (áreas e
+-- entregas), o nome da área embaixo da barra e a interação com o mouse
+-- (passar por cima mostra detalhes; clicar numa missão passa a segui-la).
+-- /way (e /tl way) põe o alfinete do mapa em coordenadas.
 -- A fonte (Marcellus) e os desenhos (brilho, losango, seta, ponto) ficam na
 -- pasta Media do próprio addon.
 
@@ -52,6 +57,10 @@ ns.PADRAO_BUSSOLA = {
   bussolaSocorros = false,     -- treinador de primeiros socorros
   bussolaEstabulo = true,      -- mestre de estábulo (só caçadores)
   bussolaServicosRaio = 600,   -- jardas: até onde mostrar os serviços
+  -- 1.25
+  bussolaMissoes = false,      -- outras missões por perto (áreas e entregas)
+  bussolaArea = false,         -- nome da área embaixo da bússola
+  bussolaInteragir = false,    -- passar o mouse mostra detalhes; clicar numa missão passa a segui-la
 }
 
 -- Bronze: #CC9957 é o destaque e #D9AD78 o destaque claro (os mesmos tons
@@ -74,6 +83,7 @@ local COR_ICONE = {
   reparo = { 0.90, 0.82, 0.70 }, correio = { 0.90, 0.82, 0.70 }, banco = { 0.90, 0.82, 0.70 },
   leilao = { 0.90, 0.82, 0.70 }, classe = { 0.90, 0.82, 0.70 }, profissao = { 0.90, 0.82, 0.70 },
   estabulo = { 0.90, 0.82, 0.70 },
+  missaoOutra = { 1, 0.80, 0.38 },
 }
 local FOCO = 34   -- px do centro: ícones mostram nome e distância quando você olha para eles
 
@@ -182,6 +192,17 @@ local function Numero(v)
   return v
 end
 
+-- true de verdade (um valor secreto nunca conta).
+local function Verdade(v)
+  if issecretvalue and issecretvalue(v) then return false end
+  return v == true
+end
+
+local function Texto(v)
+  if type(v) ~= "string" or (issecretvalue and issecretvalue(v)) or v == "" then return nil end
+  return v
+end
+
 local function XY(vetor)
   if type(vetor) ~= "table" then return nil end
   local x, y
@@ -260,6 +281,14 @@ local function Alfinete()
   return ponto.uiMapID, x, y
 end
 
+-- O nome dado pelo /way vale enquanto o alfinete estiver no mesmo lugar.
+local function NomeDoAlfinete(db, mapa, x, y)
+  local salvo = db.bussolaPinoNome
+  if type(salvo) ~= "table" or salvo.mapa ~= mapa then return nil end
+  if math.abs((salvo.x or -1) - x) > 0.0005 or math.abs((salvo.y or -1) - y) > 0.0005 then return nil end
+  return Texto(salvo.nome)
+end
+
 -- Rumo e distância de um alvo a partir da posição atual do jogador.
 local function Medir(alvo, jogador)
   local dx, dy = alvo.wx - jogador.x, alvo.wy - jogador.y
@@ -271,8 +300,44 @@ end
 ns.BussolaFontes = {}
 ns.BussolaUtil = {
   Chamar = Chamar, Numero = Numero, XY = XY, PosicaoNoMundo = PosicaoNoMundo,
-  MapasAcima = MapasAcima, Jogador = Jogador, Medir = Medir,
+  MapasAcima = MapasAcima, Jogador = Jogador, Medir = Medir, MissaoAtiva = MissaoAtiva,
 }
+
+-- Outras missões do registro com lugar neste mapa: a área de cada uma ou, já
+-- cumprida, onde entregar. As mais próximas, como ícones pequenos.
+local MAX_MISSOES = 6
+local ALCANCE_MISSOES = 1500   -- jardas: o ícone diminui com a distância até aqui
+local function PorPerto(a, b) return a.d2 < b.d2 end
+local function OutrasMissoes(db, jogador, ativa, AdicionarMundo)
+  if not (C_QuestLog and C_QuestLog.GetQuestsOnMap) then return end
+  local vistas, lista = {}, {}
+  if ativa then vistas[ativa] = true end
+  for _, mapa in ipairs(MapasAcima(jogador.mapa)) do
+    local naMapa = Chamar(C_QuestLog.GetQuestsOnMap, mapa)
+    if type(naMapa) == "table" then
+      for _, info in ipairs(naMapa) do
+        local q = type(info) == "table" and Numero(info.questID) or nil
+        if q and q > 0 and not vistas[q] then
+          vistas[q] = true
+          local continente, wx, wy = PosicaoNoMundo(mapa, Numero(info.x), Numero(info.y))
+          if continente and continente == jogador.continente then
+            local dx, dy = wx - jogador.x, wy - jogador.y
+            lista[#lista + 1] = { q = q, wx = wx, wy = wy, d2 = dx * dx + dy * dy }
+          end
+        end
+      end
+    end
+  end
+  table.sort(lista, PorPerto)
+  for i = 1, math.min(#lista, MAX_MISSOES) do
+    local m = lista[i]
+    local pronta = Verdade(Chamar(C_QuestLog.ReadyForTurnIn, m.q)) or Verdade(Chamar(C_QuestLog.IsComplete, m.q))
+    AdicionarMundo("missaoOutra", m.wx, m.wy, {
+      id = m.q, pronta = pronta, nome = Texto(Chamar(C_QuestLog.GetTitleForQuestID, m.q)),
+      atlas = pronta and "QuestTurnin" or nil, alcance = ALCANCE_MISSOES,
+    })
+  end
+end
 
 -- Monta a lista de alvos: { tipo, wx, wy, rumo, distancia, pronta, nome, ... }
 local function CalcularAlvos(db, jogador)
@@ -301,7 +366,11 @@ local function CalcularAlvos(db, jogador)
   end
   if db.bussolaPino then
     local mapa, x, y = Alfinete()
-    if mapa then Adicionar("pino", mapa, x, y) end
+    if mapa then Adicionar("pino", mapa, x, y, { nome = NomeDoAlfinete(db, mapa, x, y), mx = x, my = y }) end
+  end
+  if db.bussolaMissoes then
+    local ok, erro = pcall(OutrasMissoes, db, jogador, q, AdicionarMundo)
+    if not ok and ns.BussolaErro then ns.BussolaErro(erro) end
   end
   for _, fonte in ipairs(ns.BussolaFontes) do
     local ok, erro = pcall(fonte, db, jogador, Adicionar, AdicionarMundo)
@@ -321,7 +390,7 @@ end
 -- que desce até a linha (como o modelo 4).
 ---------------------------------------------------------------------------
 
-local barra, brilho, sombra, linhaMeio, linhaEsq, linhaDir, centro, nomeMissao, camadaNome
+local barra, brilho, sombra, linhaMeio, linhaEsq, linhaDir, centro, nomeMissao, camadaNome, nomeArea
 local marcas, letras, marcadores, icones = {}, {}, {}, {}
 local alvos = {}
 local estadoTexto = ""
@@ -459,6 +528,207 @@ local function Gradiente(tex, orientacao, r, g, b, deA, paraA)
   tex:SetColorTexture(r, g, b, math.max(deA, paraA) * 0.7)
 end
 
+---------------------------------------------------------------------------
+-- Interação (opção "Passar o mouse e clicar nos marcadores", desligada por
+-- padrão): passar o mouse por um marcador mostra uma dica com os detalhes; um
+-- clique numa das outras missões passa a seguir aquela missão. O botão direito
+-- continua abrindo o menu, e o resto do mouse continua passando para o mundo.
+-- A dica fica fora do UIParent, como a bússola: aparece com a interface escondida.
+---------------------------------------------------------------------------
+
+local NOME_DO_TIPO = {
+  missao = L["Active quest"], missaoOutra = L["Quest"], pino = L["Map pin"], corpo = L["Your corpse"],
+  erva = L["Herb"], minerio = L["Ore"], raro = L["Treasure, rare or event"], voo = L["Flight master"],
+  grupo = L["Party member"],
+}
+local LARGURA_DICA = 250
+local dica, dicaDono
+local interagir = false
+
+local function EsconderDica()
+  dicaDono = nil
+  if dica then dica:Hide() end
+end
+
+local function Objetivos(id, linhas)
+  local lista = C_QuestLog and Chamar(C_QuestLog.GetQuestObjectives, id)
+  if type(lista) ~= "table" then return end
+  for _, o in ipairs(lista) do
+    local texto = type(o) == "table" and Texto(o.text)
+    if texto then
+      local feito = Verdade(o.finished)
+      linhas[#linhas + 1] = { "- " .. texto, feito and 0.55 or 0.92, feito and 0.55 or 0.90, feito and 0.55 or 0.86 }
+    end
+  end
+end
+
+local function Coordenadas(x, y)
+  local function Um(v) return ns.Decimal(math.floor(v * 1000 + 0.5) / 10) end
+  return Um(x) .. "  " .. Um(y)
+end
+
+-- Título e linhas da dica de um alvo.
+local function ConteudoDaDica(alvo, db)
+  local linhas = {}
+  local tipo = alvo.tipo
+  local titulo = alvo.nome or NOME_DO_TIPO[tipo] or ""
+  local sub = NOME_DO_TIPO[tipo]
+  if sub and sub ~= titulo then linhas[#linhas + 1] = { sub, 0.85, 0.68, 0.47 } end
+  if (tipo == "missao" or tipo == "missaoOutra") and alvo.id then
+    if alvo.pronta then
+      linhas[#linhas + 1] = { L["Ready to turn in"], 0.45, 0.90, 0.45 }
+    else
+      Objetivos(alvo.id, linhas)
+    end
+  elseif tipo == "pino" and alvo.mx and alvo.my then
+    linhas[#linhas + 1] = { Coordenadas(alvo.mx, alvo.my), 0.80, 0.80, 0.80 }
+  elseif alvo.apagado then
+    linhas[#linhas + 1] = { L["Gathered a few minutes ago"], 0.60, 0.60, 0.60 }
+  end
+  linhas[#linhas + 1] = { FormatarDistancia(alvo.distancia, db.bussolaUnidade), 1, 1, 1 }
+  if tipo == "missaoOutra" and alvo.id then
+    linhas[#linhas + 1] = { L["Click to follow this quest"], 0.98, 0.78, 0.45 }
+  end
+  return titulo, linhas
+end
+
+local function LinhaDaDica(i)
+  local fs = dica.linhas[i]
+  if not fs then
+    fs = dica:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    fs:SetJustifyH("LEFT")
+    if fs.SetWordWrap then fs:SetWordWrap(true) end
+    dica.linhas[i] = fs
+  end
+  return fs
+end
+
+local function LarguraLivre(fs)
+  local f = fs.GetUnboundedStringWidth or fs.GetStringWidth
+  local ok, w = pcall(f, fs)
+  return ok and type(w) == "number" and w or 0
+end
+
+local function MontarDica(db)
+  local alvo = dicaDono and dicaDono.alvo
+  if not alvo then return false end
+  local titulo, linhas = ConteudoDaDica(alvo, db)
+  dica.titulo:SetText(titulo)
+  local largura = math.max(120, LarguraLivre(dica.titulo))
+  for i, l in ipairs(linhas) do
+    local fs = LinhaDaDica(i)
+    fs:SetWidth(0)
+    fs:SetText(l[1])
+    fs:SetTextColor(l[2], l[3], l[4])
+    largura = math.max(largura, LarguraLivre(fs))
+  end
+  largura = math.min(largura, LARGURA_DICA)
+  local y = -9
+  dica.titulo:ClearAllPoints()
+  dica.titulo:SetPoint("TOPLEFT", 10, y)
+  dica.titulo:SetWidth(largura)
+  y = y - (dica.titulo:GetStringHeight() or 14) - 3
+  for i, l in ipairs(linhas) do
+    local fs = dica.linhas[i]
+    fs:ClearAllPoints()
+    fs:SetPoint("TOPLEFT", 10, y)
+    fs:SetWidth(largura)
+    fs:Show()
+    y = y - (fs:GetStringHeight() or 12) - 2
+  end
+  for i = #linhas + 1, #dica.linhas do dica.linhas[i]:Hide() end
+  dica:SetSize(largura + 20, -y + 7)
+  return true
+end
+
+local function AtualizarDica(self, dt)
+  self.relogio = (self.relogio or 0) + dt
+  if self.relogio < 0.25 then return end
+  self.relogio = 0
+  local db = DB()
+  local dono = dicaDono
+  if not (db and dono and interagir and dono:IsVisible() and (not dono.IsMouseOver or dono:IsMouseOver())) then
+    EsconderDica()
+    return
+  end
+  if not MontarDica(db) then EsconderDica() end
+end
+
+local function CriarDica()
+  if dica then return dica end
+  dica = CreateFrame("Frame", "TravelLightCompassTip", nil, "BackdropTemplate")   -- sem pai, como a bússola
+  dica:SetFrameStrata("TOOLTIP")
+  dica:SetClampedToScreen(true)
+  dica:EnableMouse(false)
+  if dica.SetBackdrop then
+    dica:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8X8", edgeFile = MIDIA .. "BordaFina.tga", edgeSize = 8,
+      insets = { left = 2, right = 2, top = 2, bottom = 2 } })
+    dica:SetBackdropColor(0.055, 0.05, 0.045, 0.95)
+    dica:SetBackdropBorderColor(0.65, 0.49, 0.27, 1)
+  end
+  dica.titulo = dica:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+  dica.titulo:SetJustifyH("LEFT")
+  dica.titulo:SetTextColor(1, 0.86, 0.60)
+  dica.linhas = {}
+  dica:Hide()
+  dica:SetScript("OnUpdate", function(self, dt) Rodar("bussola", AtualizarDica, self, dt) end)
+  return dica
+end
+
+local function MostrarDica(m)
+  local db = DB()
+  if not (db and interagir and m.alvo and barra) then return end
+  CriarDica()
+  dicaDono = m
+  dica:SetScale(barra:GetScale())
+  if not MontarDica(db) then return EsconderDica() end
+  dica:ClearAllPoints()
+  dica:SetPoint("TOP", m, "BOTTOM", 0, -16)
+  dica.relogio = 0
+  dica:Show()
+end
+
+local function SeguirMissao(id)
+  if not (id and C_SuperTrack and C_SuperTrack.SetSuperTrackedQuestID) then return end
+  pcall(C_SuperTrack.SetSuperTrackedQuestID, id)
+  EsconderDica()
+  if ns.BussolaSujo then ns.BussolaSujo() end
+end
+
+-- Liga ou desliga o mouse num marcador, conforme a opção.
+local function Interativo(m)
+  if m.interativo == interagir then return end
+  m.interativo = interagir
+  if interagir then
+    if m.EnableMouseMotion and m.EnableMouseClicks then
+      m:EnableMouseMotion(true)
+      m:EnableMouseClicks(true)
+    else
+      m:EnableMouse(true)
+    end
+    -- o botão direito segue para a barra (menu); o do meio e os laterais, para o mundo
+    if m.SetPassThroughButtons then pcall(m.SetPassThroughButtons, m, "RightButton", "MiddleButton", "Button4", "Button5") end
+  else
+    m:EnableMouse(false)
+    if dicaDono == m then EsconderDica() end
+  end
+end
+
+local function PrepararMouse(m)
+  m:SetScript("OnEnter", function(self) Rodar("bussola", MostrarDica, self) end)
+  m:SetScript("OnLeave", function(self) if dicaDono == self then EsconderDica() end end)
+  m:SetScript("OnMouseUp", function(self, botao)
+    if botao == "RightButton" then
+      if ns.BussolaMenu then ns.BussolaMenu() end
+    elseif botao == "LeftButton" and interagir and self.alvo and self.alvo.tipo == "missaoOutra" then
+      SeguirMissao(self.alvo.id)
+    end
+  end)
+  m:EnableMouse(false)
+  m.interativo = false
+  Interativo(m)
+end
+
 local function NovoMarcador()
   local m = CreateFrame("Frame", nil, barra)
   m:SetSize(20, 20)
@@ -476,6 +746,7 @@ local function NovoMarcador()
   Fonte(m.rotulo, tamanhoPequeno)
   m.rotulo:SetPoint("TOPLEFT", m, "CENTER", 6, -5)
   m.rotulo.topo = -5
+  PrepararMouse(m)
   return m
 end
 
@@ -512,6 +783,7 @@ local function NovoIcone()
   Fonte(m.rotulo, tamanhoPequeno)
   m.rotulo:SetPoint("TOP", m, "CENTER", 0, -11)
   m.rotulo.topo = -11
+  PrepararMouse(m)
   return m
 end
 
@@ -648,6 +920,14 @@ local function CriarBarra()
   nomeMissao:SetPoint("BOTTOM", barra, "TOP", 0, Y_LINHA + 30)
   nomeMissao:SetTextColor(cor.norte[1], cor.norte[2], cor.norte[3])
 
+  -- Nome da área embaixo da barra (opção), abaixo das fileiras de rótulos.
+  nomeArea = camadaNome:CreateFontString(nil, "OVERLAY")
+  Fonte(nomeArea, tamanhoPequeno)
+  nomeArea:SetTextColor(0.93, 0.89, 0.80)
+  nomeArea:SetAlpha(0.9)
+  nomeArea:Hide()
+  nomeArea.visivel = false
+
   barra:Hide()
   return barra
 end
@@ -664,6 +944,15 @@ local function AplicarAparencia(db)
   for _, m in ipairs(marcadores) do MudarTamanho(m.rotulo, tamanhoPequeno) end
   for _, m in ipairs(icones) do MudarTamanho(m.rotulo, tamanhoPequeno) end
   MudarTamanho(nomeMissao, tamanhoPequeno)
+  MudarTamanho(nomeArea, tamanhoPequeno)
+  -- abaixo da segunda fileira de rótulos dos ícones (que começa 11 px abaixo da linha)
+  nomeArea:ClearAllPoints()
+  nomeArea:SetPoint("TOP", barra, "TOP", 0, Y_LINHA - 11 - 2 * (tamanhoPequeno + 3) - 1 - 5)
+  -- mouse nos marcadores
+  interagir = db.bussolaInteragir and true or false
+  for _, m in ipairs(marcadores) do Interativo(m) end
+  for _, m in ipairs(icones) do Interativo(m) end
+  if not interagir then EsconderDica() end
   -- o nome fica logo acima das letras (N, NE...), que crescem junto
   nomeMissao:ClearAllPoints()
   nomeMissao:SetPoint("BOTTOM", barra, "TOP", 0, Y_LINHA + 4 + tamanhoGrande + 4)
@@ -779,6 +1068,7 @@ local function RotuloDoIcone(alvo, unidade)
   local rt = alvo.rt
   if not rt then
     rt = alvo.nome and (alvo.nome .. "  " .. d) or d
+    if alvo.tipo == "missaoOutra" and alvo.pronta then rt = "? " .. rt end
     alvo.rt = rt
   end
   return rt
@@ -792,6 +1082,8 @@ local function RotuloDoFeixe(alvo, unidade)
       rt = (alvo.pronta and "? " or "! ") .. d
     elseif alvo.tipo == "corpo" then
       rt = L["corpse"] .. "  " .. d
+    elseif alvo.tipo == "pino" and alvo.nome then
+      rt = alvo.nome .. "  " .. d
     else
       rt = d
     end
@@ -1060,6 +1352,7 @@ local function Atualizar(dt)
       AplicarAlfa(db)
       if fator <= 0 then barra:Hide() end
     end
+    if dicaDono then EsconderDica() end
     return
   end
 
@@ -1084,6 +1377,17 @@ local function Atualizar(dt)
       if ns.BussolaFontesPendentes and ns.BussolaFontesPendentes() then relogioAlvos = 0.5 end
     else
       alvos = {}
+    end
+    if db.bussolaArea then
+      local area = Texto(Chamar(GetMinimapZoneText)) or Texto(Chamar(GetZoneText))
+      if area then
+        Escrever(nomeArea, area)
+        Mostrar(nomeArea)
+      else
+        Ocultar(nomeArea)
+      end
+    else
+      Ocultar(nomeArea)
     end
     local missao = alvos[1] and alvos[1].tipo == "missao" and alvos[1]
     if missao then
@@ -1155,6 +1459,7 @@ local function ItensDoMenu()
     { titulo = L["On the compass"] },
     { chave = "bussolaPino", nome = L["Map pin"], cor = AZUL_FEIXE },
     { chave = "bussolaNome", nome = L["Quest name above the compass"], cor = BRONZE_CLARO },
+    { chave = "bussolaMissoes", nome = L["Other quests nearby"], cor = COR_ICONE.missaoOutra },
     { chave = "bussolaCorpo", nome = L["Your corpse, when you die"], cor = VERMELHO_FEIXE },
     { chave = "bussolaColetas", nome = L["Herbs and ores"], textura = MIDIA .. "Coleta\\Erva\\peacebloom.tga" },
     { chave = "bussolaRaros", nome = L["Treasures, rares and events nearby"], atlas = "VignetteKill" },
@@ -1324,8 +1629,176 @@ function ns.BussolaMenu()
   menu:Show()
 end
 
+---------------------------------------------------------------------------
+-- /way (e /tl way): põe o alfinete do mapa em coordenadas, e a bússola aponta
+-- para ele com o feixe azul.
+--   /way 45.3 67.8 [nome]               no mapa onde você está
+--   /way Elwynn Forest 45 67 [nome]     numa zona, pelo nome (no idioma do jogo)
+--   /way #1429 45 67 [nome]             num mapa, pelo número
+--   /way clear                          tira o alfinete
+-- O /way só é registrado se nenhum outro addon (TomTom, por exemplo) já usa.
+---------------------------------------------------------------------------
+
+local function Avisar(texto)
+  print("|cff9fd3ffTravel Light:|r " .. texto)
+end
+
+local ACENTOS = {
+  ["á"] = "a", ["à"] = "a", ["â"] = "a", ["ã"] = "a", ["ä"] = "a", ["Á"] = "a", ["À"] = "a", ["Â"] = "a", ["Ã"] = "a", ["Ä"] = "a",
+  ["é"] = "e", ["è"] = "e", ["ê"] = "e", ["ë"] = "e", ["É"] = "e", ["È"] = "e", ["Ê"] = "e", ["Ë"] = "e",
+  ["í"] = "i", ["ì"] = "i", ["î"] = "i", ["ï"] = "i", ["Í"] = "i", ["Ì"] = "i", ["Î"] = "i", ["Ï"] = "i",
+  ["ó"] = "o", ["ò"] = "o", ["ô"] = "o", ["õ"] = "o", ["ö"] = "o", ["Ó"] = "o", ["Ò"] = "o", ["Ô"] = "o", ["Õ"] = "o", ["Ö"] = "o",
+  ["ú"] = "u", ["ù"] = "u", ["û"] = "u", ["ü"] = "u", ["Ú"] = "u", ["Ù"] = "u", ["Û"] = "u", ["Ü"] = "u",
+  ["ç"] = "c", ["Ç"] = "c", ["ñ"] = "n", ["Ñ"] = "n",
+}
+local function Simples(t)
+  t = t:lower()
+  for de, para in pairs(ACENTOS) do t = t:gsub(de, para) end
+  t = t:gsub("[%s%-']+", " ")
+  return (t:gsub("^ +", ""):gsub(" +$", ""))
+end
+
+-- Todos os mapas do mundo em que você está (zonas primeiro).
+local function MapasDoMundo()
+  local topo = C_Map and Chamar(C_Map.GetBestMapForUnit, "player")
+  for _ = 1, 8 do
+    local info = topo and Chamar(C_Map.GetMapInfo, topo)
+    if not (info and info.parentMapID and info.parentMapID ~= 0) then break end
+    topo = info.parentMapID
+  end
+  local lista = topo and C_Map.GetMapChildrenInfo and Chamar(C_Map.GetMapChildrenInfo, topo, nil, true)
+  return type(lista) == "table" and lista or {}
+end
+
+local function MapaPeloNome(nome)
+  local alvo = Simples(nome)
+  if alvo == "" then return nil end
+  local ZONA = (Enum and Enum.UIMapType and Enum.UIMapType.Zone) or 3
+  local exato, comeco
+  for _, info in ipairs(MapasDoMundo()) do
+    local n = type(info) == "table" and Texto(info.name)
+    local id = type(info) == "table" and Numero(info.mapID)
+    if n and id then
+      local s = Simples(n)
+      local zona = info.mapType == ZONA
+      if s == alvo and (not exato or (zona and not exato.zona)) then exato = { id = id, nome = n, zona = zona } end
+      if not comeco and s:sub(1, #alvo) == alvo then comeco = { id = id, nome = n, zona = zona } end
+    end
+  end
+  local achou = exato or comeco
+  if achou then return achou.id, achou.nome end
+end
+
+local function NomeDoMapa(mapa)
+  local info = C_Map and Chamar(C_Map.GetMapInfo, mapa)
+  return type(info) == "table" and Texto(info.name) or ("#" .. mapa)
+end
+
+-- "45,3" (vírgula decimal) e "45," (vírgula separando x e y) viram números.
+local function ComoNumero(p)
+  p = p:gsub(",$", "")
+  p = p:gsub("^(%-?%d+),(%d+)$", "%1.%2")
+  if p:match("^%-?%d+%.?%d*$") or p:match("^%-?%.%d+$") then return tonumber(p) end
+end
+
+local function Uso()
+  Avisar(L["usage: /way 45.3 67.8 [name] · /way zone name 45 67 [name] · /way clear"])
+end
+
+function ns.BussolaCaminho(texto)
+  texto = (texto or ""):gsub("^%s+", ""):gsub("%s+$", "")
+  local db = DB()
+  if not db then return end
+  local comando = Simples(texto)
+  if comando == "clear" or comando == "reset" or comando == "limpar" or comando == "apagar" then
+    if C_Map and C_Map.ClearUserWaypoint then pcall(C_Map.ClearUserWaypoint) end
+    db.bussolaPinoNome = nil
+    Sujo()
+    return Avisar(L["map pin removed."])
+  end
+  local palavras = {}
+  for p in texto:gmatch("%S+") do palavras[#palavras + 1] = p end
+  local i, x, y
+  for k = 1, #palavras - 1 do
+    local a, b = ComoNumero(palavras[k]), ComoNumero(palavras[k + 1])
+    if a and b then i, x, y = k, a, b break end
+  end
+  if not i then
+    -- "45,67" junto (sem espaço): x e y
+    for k = 1, #palavras do
+      local a, b = palavras[k]:match("^(%d+%.?%d*),(%d+%.?%d*)$")
+      if a and tonumber(a) and tonumber(b) and not palavras[k]:match("^%d+,%d$") then
+        i, x, y = k, tonumber(a), tonumber(b)
+        table.insert(palavras, k + 1, "")
+        break
+      end
+    end
+  end
+  if not i then return Uso() end
+  if x < 0 or x > 100 or y < 0 or y > 100 then
+    return Avisar(L["coordinates go from 0 to 100."])
+  end
+  local antes = table.concat(palavras, " ", 1, i - 1)
+  local nome = table.concat(palavras, " ", i + 2):gsub("^%s+", ""):gsub("%s+$", "")
+  if nome == "" then nome = nil end
+
+  local mapa, nomeMapa
+  if antes:match("^#%d+$") then
+    mapa = tonumber(antes:sub(2))
+    nomeMapa = NomeDoMapa(mapa)
+  elseif antes ~= "" then
+    mapa, nomeMapa = MapaPeloNome(antes)
+    if not mapa then return Avisar(string.format(L["no zone called \"%s\" found."], antes)) end
+  else
+    mapa = C_Map and Numero(Chamar(C_Map.GetBestMapForUnit, "player"))
+    if not mapa then return Avisar(L["the game isn't saying where you are right now."]) end
+    nomeMapa = NomeDoMapa(mapa)
+  end
+  if C_Map.CanSetUserWaypointOnMap and Chamar(C_Map.CanSetUserWaypointOnMap, mapa) == false then
+    return Avisar(string.format(L["the game doesn't allow a map pin on %s."], nomeMapa))
+  end
+  local ponto
+  if UiMapPoint and UiMapPoint.CreateFromCoordinates then
+    ponto = Chamar(UiMapPoint.CreateFromCoordinates, mapa, x / 100, y / 100)
+  end
+  ponto = ponto or { uiMapID = mapa, position = CreateVector2D(x / 100, y / 100) }
+  if not (C_Map.SetUserWaypoint and pcall(C_Map.SetUserWaypoint, ponto)) then
+    return Avisar(L["the game didn't accept the map pin."])
+  end
+  db.bussolaPinoNome = nome and { mapa = mapa, x = x / 100, y = y / 100, nome = nome } or nil
+  Sujo()
+  local onde = string.format("%s, %s (%s)", ns.Decimal(x), ns.Decimal(y), nomeMapa)
+  Avisar(string.format(nome and L["map pin at %s: %s."] or L["map pin at %s."], onde, nome))
+  if not db.bussolaPino then Avisar(L["the map pin is off on the compass (Markers tab)."]) end
+end
+
+-- /way só se estiver livre (o TomTom, por exemplo, tem o dele).
+local function SlashLivre(cmd)
+  for chave in pairs(SlashCmdList) do
+    for i = 1, 9 do
+      local v = _G["SLASH_" .. chave .. i]
+      if type(v) == "string" and v:lower() == cmd then return false end
+    end
+  end
+  return true
+end
+local registro = CreateFrame("Frame")
+registro:RegisterEvent("PLAYER_LOGIN")
+registro:SetScript("OnEvent", function(self)
+  self:UnregisterEvent("PLAYER_LOGIN")
+  if SlashLivre("/way") then
+    SLASH_TRAVELLIGHTWAY1 = "/way"
+    SlashCmdList.TRAVELLIGHTWAY = function(msg) Rodar("bussola", ns.BussolaCaminho, msg) end
+    ns.wayProprio = true
+  end
+end)
+ns.ComandosExtras = ns.ComandosExtras or {}
+ns.ComandosExtras.caminho = function(_, bruto) ns.BussolaCaminho(bruto) end
+
 ns._bussola = function() return barra, marcadores, letras, marcas, alvos, icones end
 ns._bussolaFade = function() return fator, fade end
 ns._bussolaMenu = function() return menu end
+ns._bussolaDica = function() return dica, dicaDono end
+ns._bussolaArea = function() return nomeArea end
 ns.BussolaDB = DB   -- (preenche os padrões que faltarem)
 ns.BussolaSujo = Sujo

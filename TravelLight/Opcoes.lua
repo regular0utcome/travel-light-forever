@@ -272,6 +272,8 @@ local function MontarBussola(p)
     function(v) return v .. "°" end, L["How many degrees fit from one end of the bar to the other."])
   a:Deslizante(L["Distance from the top"], 0, 400, 2, Ler("bussolaAltura"), Mudar("bussolaAltura"),
     function(v) return v .. " px" end)
+  a:Caixa(L["Hover and click the markers"], Ler("bussolaInteragir"), Mudar("bussolaInteragir"),
+    L["Hovering a marker shows its details: a quest's objectives, a place's name, the distance. Clicking one of the other quests on the compass makes it the one you follow. The right button still opens the menu."])
 
   local b = UI.Coluna(p, COL_B, y, COL_LARGURA)
   b:Deslizante(L["Font size"], 8, 24, 1, Ler("bussolaFonte"), Mudar("bussolaFonte"),
@@ -363,6 +365,8 @@ local function MontarMarcadores(p)
   a:Caixa(L["Map pin"], Ler("bussolaPino"), Mudar("bussolaPino"),
     L["The point you mark on the map (Ctrl+click on the world map)."])
   a:Caixa(L["Quest name above the compass"], Ler("bussolaNome"), Mudar("bussolaNome"))
+  a:Caixa(L["Area name below the compass"], Ler("bussolaArea"), Mudar("bussolaArea"),
+    L["The name of the place where you are, as on the minimap."])
   a:Caixa(L["Your corpse, when you die"], Ler("bussolaCorpo"), Mudar("bussolaCorpo"),
     L["A red beam pointing where your corpse is. Gone when you resurrect."])
   a:Caixa(L["Treasures, rares and events nearby"], Ler("bussolaRaros"), Mudar("bussolaRaros"),
@@ -371,6 +375,8 @@ local function MontarMarcadores(p)
   a:Caixa(L["Nearest inn"], Ler("bussolaEstalagem"), Mudar("bussolaEstalagem"),
     L["Of your faction or neutral, with the hearthstone icon. The classic world's inns come with Travel Light; a missing one is learned when you talk to the innkeeper."])
   a:Caixa(L["Party members"], Ler("bussolaGrupo"), Mudar("bussolaGrupo"), L["In each one's class color."])
+  a:Caixa(L["Other quests nearby"], Ler("bussolaMissoes"), Mudar("bussolaMissoes"),
+    L["The other quests in your log, as small icons: where to do each one or, once done, where to turn it in. The 6 nearest."])
   a:Espaco(4)
   a:Texto("|cffd9ad78" .. L["Tip:"] .. "|r " .. L["right-click the compass to turn what it shows on and off, like the minimap's menu."],
     "GameFontHighlightSmall", 30)

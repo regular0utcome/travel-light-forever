@@ -2,6 +2,19 @@
 
 All notable changes to Travel Light. The version is the one in `TravelLight.toc` and in the options window.
 
+## 1.25.0 (2026-11-28)
+
+New on the compass, all optional and off until you turn them on:
+
+- **Other quests nearby** (Markers tab): the other quests in your log show up as small icons, at the place to do each one or, once done, where to turn it in. The 6 nearest.
+- **Hover and click the markers** (Compass tab): hovering a marker shows its details, like a quest's objectives, a place's name and the distance. Clicking one of the other quests makes it the one you follow. The right button still opens the menu, and the rest of the mouse still goes to the world.
+- **Area name below the compass** (Markers tab), as on the minimap.
+
+Also new:
+
+- `/tl way 45.3 67.8 [name]` puts the map pin at those coordinates, and the compass points to it with the name you gave. A zone name (or `#` and the map's number) before the coordinates picks another zone; `/tl way clear` removes the pin. `/way` works too, unless another addon such as TomTom already uses it. In Portuguese: `/tl caminho`.
+- `/tl compass test` also lists the whole minimap tracking menu and what else the game shares with addons, to see what the compass could show next.
+
 ## 1.24.0 (2026-11-27)
 
 First public release, under a new name.

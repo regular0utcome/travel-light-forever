@@ -1215,6 +1215,64 @@ function ns.BussolaDiagnostico()
   end
   Linha(L["party"], membros == 0 or comPosicao > 0, membros == 0 and L["not in a party right now"]
     or string.format(L["%d of %d with a position"], comPosicao, membros))
+
+  -- O que mais o minimapa rastreia aqui, e o que mais o jogo conta a addons
+  -- (para saber o que a bússola ainda poderia mostrar).
+  if C_Minimap and C_Minimap.GetNumTrackingTypes and C_Minimap.GetTrackingInfo then
+    local total = Numero(Chamar(C_Minimap.GetNumTrackingTypes)) or 0
+    local nomes = {}
+    for i = 1, total do
+      local r = { Chamar(C_Minimap.GetTrackingInfo, i) }
+      local nome, ligado, tipo, magia
+      if type(r[1]) == "table" then
+        nome, ligado, tipo, magia = r[1].name, r[1].active, r[1].type, r[1].spellID
+      else
+        nome, ligado, tipo, magia = r[1], r[3], r[4], r[6]
+      end
+      nome, magia = Texto(nome), Numero(magia)
+      if nome then
+        local extra = (magia and magia > 0) and ("#" .. magia) or Texto(tipo)
+        nomes[#nomes + 1] = ((not Segredo(ligado) and ligado) and "|cff66ff66+|r" or "|cff888888-|r") .. nome
+          .. (extra and (" |cff888888(" .. extra .. ")|r") or "")
+      end
+    end
+    Linha(L["minimap tracking menu"], total > 0, string.format(L["%d options"], total))
+    for i = 1, #nomes, 4 do
+      linhas[#linhas + 1] = "      " .. table.concat(nomes, ", ", i, math.min(i + 3, #nomes))
+    end
+  end
+  if jogador then
+    local naMapa, temApi = 0, C_QuestLog and C_QuestLog.GetQuestsOnMap and true or false
+    for _, mapa in ipairs(MapasAcima(jogador.mapa)) do
+      local l = temApi and Chamar(C_QuestLog.GetQuestsOnMap, mapa)
+      if type(l) == "table" then naMapa = naMapa + #l end
+    end
+    Linha(L["quests with a place on this map"], temApi, tostring(naMapa))
+    if C_QuestLine and C_QuestLine.GetAvailableQuestLines then
+      if C_QuestLine.RequestQuestLinesForMap then Chamar(C_QuestLine.RequestQuestLinesForMap, jogador.mapa) end
+      local l = Chamar(C_QuestLine.GetAvailableQuestLines, jogador.mapa)
+      Linha(L["quests to pick up on this map"], type(l) == "table", type(l) == "table" and tostring(#l) or nil)
+    else
+      Linha(L["quests to pick up on this map"], false)
+    end
+    if C_AreaPoiInfo and C_AreaPoiInfo.GetAreaPOIForMap then
+      local l = Chamar(C_AreaPoiInfo.GetAreaPOIForMap, jogador.mapa)
+      Linha(L["points of interest on the map"], type(l) == "table", type(l) == "table" and tostring(#l) or nil)
+    else
+      Linha(L["points of interest on the map"], false)
+    end
+    if C_EncounterJournal and C_EncounterJournal.GetDungeonEntrancesForMap then
+      local l = Chamar(C_EncounterJournal.GetDungeonEntrancesForMap, jogador.mapa)
+      Linha(L["dungeon entrances"], type(l) == "table", type(l) == "table" and tostring(#l) or nil)
+    else
+      Linha(L["dungeon entrances"], false)
+    end
+    local alvo = Chamar(UnitExists, "target")
+    if not Segredo(alvo) and alvo then
+      local x = XY(Chamar(C_Map.GetPlayerMapPosition, jogador.mapa, "target"))
+      Linha(L["your target's position"], x ~= nil)
+    end
+  end
   return linhas
 end
 

@@ -1241,7 +1241,7 @@ local SINONIMOS = {
   afk = "ocioso", inactive = "ocioso",
   opacity = "opacidade", why = "porque", status = "porque",
   glow = "brilho", perf = "desempenho", performance = "desempenho",
-  minimap = "minimapa", help = "ajuda",
+  minimap = "minimapa", help = "ajuda", way = "caminho",
 }
 
 local function Ajuda()
@@ -1257,6 +1257,7 @@ local function Ajuda()
   print(L["  /tl why  shows what is happening right now"])
   print(L["  /tl glow  what the gathering marker sees right now"])
   print(L["  /tl perf  measures how heavy the addon is (walk until the interface hides)"])
+  print(L["  /tl way 45.3 67.8 name  puts the map pin there (also /way, if no other addon uses it)"])
 end
 
 SLASH_TRAVELLIGHT1 = "/tl"
@@ -1264,6 +1265,7 @@ SLASH_TRAVELLIGHT2 = "/travellight"
 SlashCmdList["TRAVELLIGHT"] = function(msg)
   if not DB then return end
   local comando, valor = (msg or ""):lower():match("^%s*(%S*)%s*(.-)%s*$")
+  local _, bruto = (msg or ""):match("^%s*(%S*)%s*(.-)%s*$")   -- (com maiúsculas: nomes no /tl way)
 
   comando = SINONIMOS[comando] or comando
 
@@ -1310,7 +1312,7 @@ SlashCmdList["TRAVELLIGHT"] = function(msg)
   elseif comando == "desempenho" then
     if medicao then FecharMedicao() else IniciarMedicao() end
   elseif ns.ComandosExtras and ns.ComandosExtras[comando] then
-    ns.ComandosExtras[comando](valor)
+    ns.ComandosExtras[comando](valor, bruto)
   elseif comando == "porque" then
     Avisar(Resumo())
     Avisar(string.format(L["now: %s · current opacity %d%%"], motivoAtual, math.floor(UIParent:GetAlpha() * 100 + 0.5)))

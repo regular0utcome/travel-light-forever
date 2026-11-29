@@ -20,6 +20,7 @@ It needs no other addon, and everything is set in an options window inside the g
 - **Gathering within reach sparkles**, for herbalists, miners and skinners.
 - **Small alerts where the chat is**, for whispers, attacks on your area and what you gather.
 - **A discreet compass** pointing to your active quest, your map pin, your corpse, gathering spots, rares, the nearest flight master, inn and services, and your party.
+- **Optional extras for the compass**: the other quests nearby, the area name, details when you hover a marker, a click to follow another quest, and `/way` to place a map pin at coordinates.
 - **The zone map (Shift+M)** without the rest of the interface.
 - **Stays off in dungeons, raids, battlegrounds and arenas.**
 - **In English and Brazilian Portuguese**, following your game client.
@@ -106,6 +107,8 @@ You can change its **width**, **field of view**, **distance from the top**, **fo
 
 **Right-click the compass** to turn what it shows on and off, like the minimap's tracking menu.
 
+**Hover and click the markers** (off): hovering a marker shows its details, like a quest's objectives, a place's name and the distance. Clicking one of the other quests on the compass makes it the one you follow.
+
 The compass hides by itself where the game doesn't share your direction (most dungeons), with Alt+Z, in cinematics and during DialogueUI conversations.
 
 #### Markers
@@ -114,11 +117,12 @@ Beams point to what matters most; the small icons show their name and distance w
 
 - **Map pin** (blue beam): the point you mark with Ctrl+click on the world map.
 - **Your corpse** (red beam), until you resurrect.
-- **Quest name above the compass** (off).
+- **Quest name above the compass** (off) and **Area name below the compass** (off).
 - **Herbs and ores**: while "Find Herbs" or "Find Minerals" is on in the minimap, nearby spots show up with each plant's and ore's icon, up to 150 yards (137 m) away. Forever's known spots come with Travel Light; where there is no data, the spots where you gathered are used. A spot gathered less than 5 minutes ago is dimmed.
 - **Treasures, rares and events nearby**: the same ones the minimap shows.
 - **Nearest flight master** and **nearest inn** (of your faction or neutral).
 - **Party members**, in each one's class color.
+- **Other quests nearby** (off): the other quests in your log as small icons, showing where to do each one or, once done, where to turn it in. The 6 nearest.
 
 #### Services
 
@@ -154,6 +158,8 @@ Type `/tl` or `/travellight`. Every command also works in Portuguese (in parenth
 | `/tl why` (`porque`) | What is happening right now, and why the interface last came back |
 | `/tl glow` (`brilho`) | What the gathering highlight sees right now |
 | `/tl perf` (`desempenho`) | Measures how heavy the addon is (walk until the interface hides) |
+| `/tl way 45.3 67.8 [name]` (`caminho`) | Puts the map pin at those coordinates, with an optional name. A zone name before the numbers picks another zone; `/tl way clear` removes the pin |
+| `/way ...` | The same, unless another addon (TomTom, for example) already uses `/way` |
 | `/tl help` (`ajuda`) | Lists the commands |
 
 ## Key bindings
@@ -172,6 +178,7 @@ Travel Light needs no other addon. When these are installed, it makes use of the
 - **FlareUI**: the zone map can wear the same border as FlareUI's minimap, and alerts appear in FlareUI's chat frame.
 - **Spoken**: its player, transcript and subtitles stay on screen with the interface hidden (option in the On screen tab).
 - **DialogueUI**: Travel Light doesn't get in the way of its conversations, and the compass steps aside while they last.
+- **TomTom**: `/way` stays TomTom's; Travel Light's version is `/tl way`.
 
 Windows from other addons fade with the interface, since they are part of it.
 

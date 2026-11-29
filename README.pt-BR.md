@@ -20,6 +20,7 @@ Não depende de nenhum outro addon, e tudo se ajusta numa janela de opções den
 - **A coleta ao seu alcance cintila**, para herboristas, mineradores e esfoladores.
 - **Avisos pequenos no lugar do chat** para sussurros, ataques à sua região e o que você colhe.
 - **Uma bússola discreta** que aponta a missão ativa, o alfinete do mapa, o seu corpo, lugares de coleta, raros, o mestre de voo, a estalagem e os serviços mais próximos, e o seu grupo.
+- **Extras opcionais na bússola**: as outras missões por perto, o nome da área, detalhes ao passar o mouse num marcador, um clique para seguir outra missão e o `/way`, que põe o alfinete do mapa em coordenadas.
 - **O mapa da zona (Shift+M)** sem o resto da interface.
 - **Fica desligado em masmorras, raides, campos de batalha e arenas.**
 - **Em português do Brasil e em inglês**, conforme o idioma do jogo.
@@ -114,6 +115,8 @@ Dá para mudar a **largura**, o **campo de visão**, a **distância do topo**, o
 
 **Clique com o botão direito na bússola** para ligar e desligar o que ela mostra, como no menu de rastreamento do minimapa.
 
+**Passar o mouse e clicar nos marcadores** (desligado): passar o mouse num marcador mostra os detalhes, como os objetivos de uma missão, o nome de um lugar e a distância. Clicar numa das outras missões da bússola faz dela a missão que você segue.
+
 A bússola some sozinha onde o jogo não informa a sua direção (a maioria das masmorras), com Alt+Z, em cinemáticas e nas conversas do DialogueUI.
 
 #### Marcadores
@@ -122,11 +125,12 @@ Os feixes apontam o mais importante; os ícones pequenos mostram nome e distânc
 
 - **Alfinete do mapa** (feixe azul): o ponto que você marca com Ctrl+clique no mapa-múndi.
 - **Seu corpo** (feixe vermelho), até você ressuscitar.
-- **Nome da missão acima da bússola** (desligado).
+- **Nome da missão acima da bússola** (desligado) e **Nome da área embaixo da bússola** (desligado).
 - **Ervas e minérios**: com "Encontrar ervas" ou "Encontrar minérios" ligado no minimapa, os lugares por perto aparecem com o ícone de cada planta e minério, até 150 jardas (137 m). Os lugares conhecidos do Forever já vêm com o Travel Light; onde não houver dados, valem os lugares onde você colheu. Um lugar colhido há menos de 5 minutos fica apagado.
 - **Tesouros, raros e eventos por perto**: os mesmos que aparecem no minimapa.
 - **Mestre de voo mais próximo** e **Estalagem mais próxima** (da sua facção ou neutra).
 - **Membros do grupo**, na cor da classe de cada um.
+- **Outras missões por perto** (desligado): as outras missões do seu registro em ícones pequenos, mostrando onde fazer cada uma ou, já cumprida, onde entregar. As 6 mais próximas.
 
 #### Serviços
 
@@ -162,6 +166,8 @@ Digite `/tl` ou `/travellight`. Todo comando também funciona em inglês (entre 
 | `/tl porque` (`why`) | O que está acontecendo agora, e por que a interface voltou da última vez |
 | `/tl brilho` (`glow`) | O que o realce de coleta está vendo agora |
 | `/tl desempenho` (`perf`) | Mede o quanto o addon pesa (ande até a interface sumir) |
+| `/tl caminho 45,3 67,8 [nome]` (`way`) | Põe o alfinete do mapa nessas coordenadas, com um nome se quiser. Um nome de zona antes dos números escolhe outra zona; `/tl caminho limpar` tira o alfinete |
+| `/way ...` | O mesmo, a não ser que outro addon (o TomTom, por exemplo) já use o `/way` |
 | `/tl ajuda` (`help`) | Lista os comandos |
 
 ## Teclas de atalho
@@ -180,6 +186,7 @@ O Travel Light não precisa de nenhum outro addon. Quando estes estão instalado
 - **FlareUI**: o mapa da zona pode usar a mesma borda do minimapa do FlareUI, e os avisos aparecem no quadro do chat do FlareUI.
 - **Spoken**: o player, a transcrição e as legendas continuam na tela com a interface escondida (opção na guia Na tela).
 - **DialogueUI**: o Travel Light não atrapalha as conversas dele, e a bússola sai da frente enquanto elas duram.
+- **TomTom**: o `/way` continua sendo do TomTom; o do Travel Light é o `/tl caminho`.
 
 As janelas de outros addons somem junto com a interface, porque fazem parte dela.
 
