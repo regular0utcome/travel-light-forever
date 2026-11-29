@@ -109,7 +109,7 @@ Com a interface visível não há avisos: o chat já mostra tudo. **Testar os av
 
 ![Alfinete do mapa, ervas e minérios, para onde você olha, missão ativa, seu corpo](docs/images/compass-pt-BR.png)
 
-Uma barra fininha no topo da tela com as direções e, como um feixe de luz dourado, **a missão ativa** (a que você selecionou no acompanhamento ou no registro de missões) com a distância. Por padrão ela fica sempre na tela; marque **Só quando a interface estiver escondida** se preferir que ela apareça só nessa hora.
+Uma barra fininha no topo da tela com as direções e, como um feixe de luz dourado, **a missão ativa** (a que você selecionou no acompanhamento ou no registro de missões) com a distância. Na base do feixe fica o marcador de missão do próprio jogo: "..." enquanto falta algo, "?" quando é hora de entregar. Por padrão ela fica sempre na tela; marque **Só quando a interface estiver escondida** se preferir que ela apareça só nessa hora.
 
 Dá para mudar a **largura**, o **campo de visão**, a **distância do topo**, o **tamanho da fonte** e a **opacidade**, pôr uma **sombra atrás** bem suave (para céu claro e neblina), tirar os **risquinhos na linha** ou o **losango no centro**, e mostrar a **distância em** metros ou jardas.
 
@@ -130,7 +130,7 @@ Os feixes apontam o mais importante; os ícones pequenos mostram nome e distânc
 - **Tesouros, raros e eventos por perto**: os mesmos que aparecem no minimapa.
 - **Mestre de voo mais próximo** e **Estalagem mais próxima** (da sua facção ou neutra).
 - **Membros do grupo**, na cor da classe de cada um.
-- **Outras missões por perto** (desligado): as outras missões do seu registro em ícones pequenos, mostrando onde fazer cada uma ou, já cumprida, onde entregar. As 6 mais próximas.
+- **Outras missões por perto** (desligado): as outras missões do seu registro, com os marcadores de missão do jogo, mostrando onde fazer cada uma ou, já cumprida, onde entregar. As 6 mais próximas.
 
 #### Serviços
 

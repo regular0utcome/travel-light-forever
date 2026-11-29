@@ -10,6 +10,8 @@ New on the compass, all optional and off until you turn them on:
 - **Hover and click the markers** (Compass tab): hovering a marker shows its details, like a quest's objectives, a place's name and the distance. Clicking one of the other quests makes it the one you follow. The right button still opens the menu, and the rest of the mouse still goes to the world.
 - **Area name below the compass** (Markers tab), as on the minimap.
 
+The quests use the game's own map pins: "..." for a quest to do and "?" for one to turn in. The quest you follow gets the game's "followed" pin, a bit bigger, at the base of the golden beam, so its label shows just the distance. Party members' class icons are now round, in a thin ring, and a little smaller.
+
 Also new:
 
 - `/tl way 45.3 67.8 [name]` puts the map pin at those coordinates, and the compass points to it with the name you gave. A zone name (or `#` and the map's number) before the coordinates picks another zone; `/tl way clear` removes the pin. `/way` works too, unless another addon such as TomTom already uses it. In Portuguese: `/tl caminho`.

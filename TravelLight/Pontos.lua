@@ -1070,6 +1070,7 @@ local function IconeDaClasse(alvo, classe)
   classe = Texto(classe)
   if not classe then return alvo end
   local minusculo = classe:lower()
+  alvo.anel = true      -- redondo, num aro (como os bônus no FlareUI), um pouco menor
   alvo.atlas = "classicon-" .. minusculo
   alvo.atlasReserva = "groupfinder-icon-class-" .. minusculo
   local c = CLASS_ICON_TCOORDS and CLASS_ICON_TCOORDS[classe]

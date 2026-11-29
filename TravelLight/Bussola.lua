@@ -281,6 +281,41 @@ local function Alfinete()
   return ponto.uiMapID, x, y
 end
 
+-- Selos de missão: os mesmos do mapa e do minimapa do jogo (fundo redondo e,
+-- por cima, "..." para fazer ou "?" para entregar). A missão seguida usa o fundo
+-- de "seguida" do jogo. Cada tipo de missão (campanha, diária...) tem o seu fundo;
+-- se o jogo não tiver algum desenho, fica o normal; sem nenhum, o ponto dourado.
+local ESTILO_MISSAO = {}   -- id -> prefixo do fundo, "?" da entrega
+local function EstiloDaMissao(id)
+  local e = ESTILO_MISSAO[id]
+  if e then return e[1], e[2] end
+  local prefixo, entrega = "UI-QuestPoi", "UI-QuestIcon-TurnIn-Normal"
+  local E = Enum and Enum.QuestClassification
+  local c = E and C_QuestInfoSystem and C_QuestInfoSystem.GetQuestClassification
+    and Numero(Chamar(C_QuestInfoSystem.GetQuestClassification, id))
+  if c then
+    if c == E.Campaign then prefixo, entrega = "UI-QuestPoiCampaign", "UI-QuestPoiCampaign-QuestBangTurnIn"
+    elseif c == E.Calling then prefixo, entrega = "UI-QuestPoiCampaign", "UI-DailyQuestPoiCampaign-QuestBangTurnIn"
+    elseif c == E.Recurring then prefixo, entrega = "UI-QuestPoiRecurring", "UI-QuestPoiRecurring-QuestBangTurnIn"
+    elseif c == E.Important then prefixo, entrega = "UI-QuestPoiImportant", "UI-QuestPoiImportant-QuestBangTurnIn"
+    elseif c == E.Legendary then prefixo, entrega = "UI-QuestPoiLegendary", "UI-QuestPoiLegendary-QuestBangTurnIn"
+    elseif c == E.Meta then prefixo, entrega = "UI-QuestPoiWrapper", "UI-QuestPoiWrapper-QuestBangTurnIn"
+    end
+  end
+  ESTILO_MISSAO[id] = { prefixo, entrega }
+  return prefixo, entrega
+end
+
+-- Fundo e sinal do selo de uma missão (seguida: o fundo "SuperTracked" do jogo).
+local function SeloDaMissao(id, pronta, seguida)
+  local prefixo, entrega = EstiloDaMissao(id)
+  local fundo = prefixo .. "-QuestNumber" .. (seguida and "-SuperTracked" or "")
+  local sinal = pronta and entrega or (seguida and "Quest-In-Progress-Icon-Brown" or "Quest-In-Progress-Icon-yellow")
+  local normal = "UI-QuestPoi-QuestNumber" .. (seguida and "-SuperTracked" or "")
+  return fundo, sinal, normal, pronta and "UI-QuestIcon-TurnIn-Normal" or "Quest-In-Progress-Icon-yellow"
+end
+ns.BussolaSeloDaMissao = SeloDaMissao
+
 -- O nome dado pelo /way vale enquanto o alfinete estiver no mesmo lugar.
 local function NomeDoAlfinete(db, mapa, x, y)
   local salvo = db.bussolaPinoNome
@@ -332,8 +367,10 @@ local function OutrasMissoes(db, jogador, ativa, AdicionarMundo)
   for i = 1, math.min(#lista, MAX_MISSOES) do
     local m = lista[i]
     local pronta = Verdade(Chamar(C_QuestLog.ReadyForTurnIn, m.q)) or Verdade(Chamar(C_QuestLog.IsComplete, m.q))
+    local fundo, sinal, fundoNormal, sinalNormal = SeloDaMissao(m.q, pronta, false)
     AdicionarMundo("missaoOutra", m.wx, m.wy, {
       id = m.q, pronta = pronta, nome = Texto(Chamar(C_QuestLog.GetTitleForQuestID, m.q)),
+      selo = fundo, sinal = sinal, seloReserva = fundoNormal, sinalReserva = sinalNormal,
       atlas = pronta and "QuestTurnin" or nil, alcance = ALCANCE_MISSOES,
     })
   end
@@ -360,8 +397,11 @@ local function CalcularAlvos(db, jogador)
     local mapa, x, y = LocalDaMissao(q, jogador.mapa)
     if mapa then
       local pronta = Chamar(C_QuestLog.ReadyForTurnIn, q) or Chamar(C_QuestLog.IsComplete, q)
+      pronta = pronta and true or false
       local nome = Chamar(C_QuestLog.GetTitleForQuestID, q)
-      Adicionar("missao", mapa, x, y, { pronta = pronta and true or false, nome = type(nome) == "string" and nome or nil, id = q })
+      local fundo, sinal, fundoNormal, sinalNormal = SeloDaMissao(q, pronta, true)
+      Adicionar("missao", mapa, x, y, { pronta = pronta, nome = type(nome) == "string" and nome or nil, id = q,
+        selo = fundo, sinal = sinal, seloReserva = fundoNormal, sinalReserva = sinalNormal })
     end
   end
   if db.bussolaPino then
@@ -742,6 +782,13 @@ local function NovoMarcador()
   m.seta = m:CreateTexture(nil, "OVERLAY")
   m.seta:SetSize(11, 11)
   m.seta:SetPoint("CENTER", m, "CENTER", 0, -4)
+  -- missão seguida: o selo do jogo, maior, na base do feixe (no lugar da seta)
+  m.selo = m:CreateTexture(nil, "OVERLAY", nil, 1)
+  m.selo:SetPoint("CENTER", m, "CENTER", 0, 0)
+  m.selo:Hide()
+  m.sinal = m:CreateTexture(nil, "OVERLAY", nil, 2)
+  m.sinal:SetPoint("CENTER", m, "CENTER", 0, 0)
+  m.sinal:Hide()
   m.rotulo = m:CreateFontString(nil, "OVERLAY")
   Fonte(m.rotulo, tamanhoPequeno)
   m.rotulo:SetPoint("TOPLEFT", m, "CENTER", 6, -5)
@@ -767,6 +814,43 @@ local function AtlasExiste(atlas)
   return false
 end
 
+-- Tamanho nativo de um desenho do jogo (para manter a proporção do selo).
+local function TamanhoDoAtlas(atlas)
+  if not (C_Texture and C_Texture.GetAtlasInfo) then return 32, 32 end
+  local ok, info = pcall(C_Texture.GetAtlasInfo, atlas)
+  if ok and type(info) == "table" then
+    local w, h = Numero(info.width), Numero(info.height)
+    if w and w > 0 then return w, (h and h > 0) and h or w end
+  end
+  return 32, 32
+end
+
+-- O par fundo + sinal que existir no jogo: o do tipo da missão, senão o normal.
+local function AtlasDoSelo(alvo)
+  if not alvo.selo then return nil end
+  if AtlasExiste(alvo.selo) and AtlasExiste(alvo.sinal) then return alvo.selo, alvo.sinal end
+  if AtlasExiste(alvo.seloReserva) and AtlasExiste(alvo.sinalReserva) then return alvo.seloReserva, alvo.sinalReserva end
+end
+
+-- Pinta o selo (fundo + sinal) em duas texturas; guarda a proporção do sinal.
+local function PintarSelo(m, fundo, sinal)
+  m.selo:SetAtlas(fundo)
+  m.selo:Show()
+  m.sinal:SetAtlas(sinal)
+  m.sinal:Show()
+  local fw = TamanhoDoAtlas(fundo)
+  local sw, sh = TamanhoDoAtlas(sinal)
+  m.relW, m.relH = sw / fw, sh / fw
+end
+
+local function TamanhoDoSelo(m, t)
+  if m.ts == t then return end
+  m.ts = t
+  m:SetSize(t, t)                 -- (o mouse pega o selo inteiro)
+  m.selo:SetSize(t, t)
+  m.sinal:SetSize(math.floor(t * m.relW * 10 + 0.5) / 10, math.floor(t * m.relH * 10 + 0.5) / 10)
+end
+
 local function NovoIcone()
   local m = CreateFrame("Frame", nil, barra)
   m:SetSize(18, 18)
@@ -779,6 +863,17 @@ local function NovoIcone()
   m.redondo = m:CreateTexture(nil, "ARTWORK")
   m.redondo:SetPoint("CENTER", m, "CENTER", 0, 0)
   if m.redondo.SetMask then pcall(m.redondo.SetMask, m.redondo, "Interface\\CharacterFrame\\TempPortraitAlphaMask") end
+  -- aro dos ícones redondos (classes do grupo): fica atrás do ícone
+  m.anel = m:CreateTexture(nil, "ARTWORK", nil, -1)
+  m.anel:SetPoint("CENTER", m, "CENTER", 0, 0)
+  m.anel:Hide()
+  -- selo de missão: o fundo redondo do jogo e o sinal ("...", "?") por cima
+  m.selo = m:CreateTexture(nil, "ARTWORK", nil, 1)
+  m.selo:SetPoint("CENTER", m, "CENTER", 0, 0)
+  m.selo:Hide()
+  m.sinal = m:CreateTexture(nil, "ARTWORK", nil, 2)
+  m.sinal:SetPoint("CENTER", m, "CENTER", 0, 0)
+  m.sinal:Hide()
   m.rotulo = m:CreateFontString(nil, "OVERLAY")
   Fonte(m.rotulo, tamanhoPequeno)
   m.rotulo:SetPoint("TOP", m, "CENTER", 0, -11)
@@ -792,11 +887,41 @@ end
 local function PintarIcone(m, alvo)
   local cor = alvo.cor or COR_ICONE[alvo.tipo] or BRANCO
   local atlas = (AtlasExiste(alvo.atlas) and alvo.atlas) or (AtlasExiste(alvo.atlasReserva) and alvo.atlasReserva)
+  local fundo, sinal = AtlasDoSelo(alvo)
   m.icone:Show()
   m.redondo:Hide()
+  m.selo:Hide()
+  m.sinal:Hide()
+  m.anel:Hide()
+  m.anelado = false
+  m.ts = nil
+  m:SetSize(18, 18)
   m.icone:SetTexCoord(0, 1, 0, 1)
   m.icone:SetVertexColor(1, 1, 1, 1)
-  if atlas then
+  if fundo then
+    m.icone:Hide()
+    PintarSelo(m, fundo, sinal)
+    m.desenho = "selo"
+  elseif atlas and alvo.anel then
+    -- recorte redondo e aro (classes do grupo)
+    m.icone:Hide()
+    m.redondo:SetAtlas(atlas)
+    m.redondo:Show()
+    m.desenho, m.anelado = "imagem", true
+  elseif alvo.textura and alvo.anel then
+    m.icone:Hide()
+    m.redondo:SetTexture(alvo.textura)
+    local c = alvo.coords
+    if c then
+      -- tira um pouco da borda do desenho quadrado
+      local mx, my = (c[2] - c[1]) * 0.08, (c[4] - c[3]) * 0.08
+      m.redondo:SetTexCoord(c[1] + mx, c[2] - mx, c[3] + my, c[4] - my)
+    else
+      m.redondo:SetTexCoord(0.07, 0.93, 0.07, 0.93)
+    end
+    m.redondo:Show()
+    m.desenho, m.anelado = "imagem", true
+  elseif atlas then
     m.icone:SetAtlas(atlas)
     m.desenho = "imagem"
   elseif alvo.textura and alvo.redondo then
@@ -813,7 +938,8 @@ local function PintarIcone(m, alvo)
     Midia(m.icone, "Ponto.tga", cor[1], cor[2], cor[3], 1)
     m.desenho = "ponto"
   end
-  if m.desenho == "imagem" then
+  if m.anelado then Midia(m.anel, "BrilhoAnel.tga", 0.78, 0.66, 0.48, 1); m.anel:Show() end
+  if m.desenho == "imagem" or m.desenho == "selo" then
     if Midia(m.sombra, "Brilho.tga", 0, 0, 0, 0.7) then m.sombra:Show() else m.sombra:Hide() end
   else
     if Midia(m.sombra, "Brilho.tga", cor[1], cor[2], cor[3], 0.6) then m.sombra:Show() else m.sombra:Hide() end
@@ -823,16 +949,29 @@ end
 
 -- Tamanho do ícone: maior perto, menor longe (dá profundidade), e acompanha
 -- o tamanho da fonte.
+local SELO_PEQUENO, SELO_GRANDE = 24, 32   -- px do fundo do selo (o círculo é um pouco menor)
+local REDONDO = 14                          -- px dos ícones redondos com aro (classes do grupo)
+local ARO = 0.74                            -- o ícone ocupa 74% do aro (o aro claro fica em volta)
+
 local function TamanhoDoIcone(m, alvo, db)
   local escala = tamanhoGrande / 13
-  local base = (m.desenho == "ponto") and 8 or 18
+  local base = (m.desenho == "ponto") and 8 or (m.desenho == "selo" and SELO_PEQUENO) or (m.anelado and REDONDO) or 18
   local longe = 0
   if alvo.alcance and alvo.alcance > 0 then longe = math.min(1, (alvo.distancia or 0) / alvo.alcance) end
   local t = math.floor(base * escala * (1 - 0.3 * longe) * 10 + 0.5) / 10
   if m.t ~= t then
     m.icone:SetSize(t, t)
     m.redondo:SetSize(t, t)
-    m.sombra:SetSize(t * 1.9, t * 1.9)
+    if m.desenho == "selo" then
+      TamanhoDoSelo(m, t)
+      m.sombra:SetSize(t * 1.3, t * 1.3)
+    elseif m.anelado then
+      local aro = math.floor(t / ARO * 10 + 0.5) / 10
+      m.anel:SetSize(aro, aro)
+      m.sombra:SetSize(aro * 1.3, aro * 1.3)
+    else
+      m.sombra:SetSize(t * 1.9, t * 1.9)
+    end
     m.t = t
   end
   return 1 - 0.35 * longe
@@ -1068,7 +1207,7 @@ local function RotuloDoIcone(alvo, unidade)
   local rt = alvo.rt
   if not rt then
     rt = alvo.nome and (alvo.nome .. "  " .. d) or d
-    if alvo.tipo == "missaoOutra" and alvo.pronta then rt = "? " .. rt end
+    if alvo.tipo == "missaoOutra" and alvo.pronta and not alvo.comSelo then rt = "? " .. rt end
     alvo.rt = rt
   end
   return rt
@@ -1079,7 +1218,7 @@ local function RotuloDoFeixe(alvo, unidade)
   local rt = alvo.rt
   if not rt then
     if alvo.tipo == "missao" then
-      rt = (alvo.pronta and "? " or "! ") .. d
+      rt = alvo.comSelo and d or ((alvo.pronta and "? " or "! ") .. d)
     elseif alvo.tipo == "corpo" then
       rt = L["corpse"] .. "  " .. d
     elseif alvo.tipo == "pino" and alvo.nome then
@@ -1144,7 +1283,8 @@ local function SepararRotulos(nFeixes, nIcones)
   for i = 1, nFeixes do
     local m = marcadores[i]
     local w = LarguraDoTexto(m.rotulo)
-    Candidato(m, "TOPLEFT", 6, -5, m.x + 6, m.x + 6 + w, PRIORIDADE[m.alvo and m.alvo.tipo] or 4, i)
+    local dx = m.dxRotulo or 6
+    Candidato(m, "TOPLEFT", dx, -5, m.x + dx, m.x + dx + w, PRIORIDADE[m.alvo and m.alvo.tipo] or 4, i)
   end
   -- dos ícones em foco, só o mais perto do centro leva nome
   local olhado
@@ -1178,10 +1318,10 @@ local function SepararRotulos(nFeixes, nIcones)
     end
     local fs = c.fs
     if c.colocado then
-      if fs.topo ~= c.topo then
+      if fs.topo ~= c.topo or fs.dx ~= c.dx then
         fs:ClearAllPoints()
         fs:SetPoint(c.ancora, c.m, "CENTER", c.dx, c.topo)
-        fs.topo = c.topo
+        fs.topo, fs.dx = c.topo, c.dx
       end
       Mostrar(fs)
     else
@@ -1243,13 +1383,14 @@ local function Desenhar(db, olhar, jogador)
         local chave = alvo.chave
         if not chave then
           chave = alvo.tipo .. "|" .. tostring(alvo.atlas) .. "|" .. tostring(alvo.textura) .. "|"
-            .. tostring(alvo.cor and alvo.cor[1])
+            .. tostring(alvo.cor and alvo.cor[1]) .. "|" .. tostring(alvo.sinal)
           alvo.chave = chave
         end
         if m.chave ~= chave then
           PintarIcone(m, alvo)
           m.chave, m.t = chave, nil
         end
+        alvo.comSelo = m.desenho == "selo"
         local perto = TamanhoDoIcone(m, alvo, db)
         Ancorar(m, "CENTER", x, Y_LINHA)
         Alfa(m, Opaco(a * perto * (alvo.apagado and 0.35 or 1)))
@@ -1278,6 +1419,29 @@ local function Desenhar(db, olhar, jogador)
         PintarMarcador(m, alvo)
         m.tipo = alvo.tipo
       end
+      -- selo do jogo na base do feixe da missão (feito ou para entregar)
+      local fundo, sinal = AtlasDoSelo(alvo)
+      local chaveSelo = fundo and (fundo .. "|" .. sinal) or false
+      if m.chaveSelo ~= chaveSelo then
+        m.chaveSelo, m.ts = chaveSelo, nil
+        if fundo then
+          PintarSelo(m, fundo, sinal)
+          m.seta:Hide()
+        else
+          m.selo:Hide()
+          m.sinal:Hide()
+          m.seta:Show()
+          m:SetSize(20, 20)
+        end
+      end
+      if fundo then
+        local t = Px(SELO_GRANDE * tamanhoGrande / 13)
+        TamanhoDoSelo(m, t)
+        m.dxRotulo = Px(t * 0.42 + 3)
+      else
+        m.dxRotulo = 6
+      end
+      alvo.comSelo = fundo and true or false
       Escrever(m.rotulo, RotuloDoFeixe(alvo, unidade))
       Mostrar(m.rotulo)
       m.distancia = m.rotulo
@@ -1459,7 +1623,7 @@ local function ItensDoMenu()
     { titulo = L["On the compass"] },
     { chave = "bussolaPino", nome = L["Map pin"], cor = AZUL_FEIXE },
     { chave = "bussolaNome", nome = L["Quest name above the compass"], cor = BRONZE_CLARO },
-    { chave = "bussolaMissoes", nome = L["Other quests nearby"], cor = COR_ICONE.missaoOutra },
+    { chave = "bussolaMissoes", nome = L["Other quests nearby"], atlas = "Quest-In-Progress-Icon-yellow", cor = COR_ICONE.missaoOutra },
     { chave = "bussolaCorpo", nome = L["Your corpse, when you die"], cor = VERMELHO_FEIXE },
     { chave = "bussolaColetas", nome = L["Herbs and ores"], textura = MIDIA .. "Coleta\\Erva\\peacebloom.tga" },
     { chave = "bussolaRaros", nome = L["Treasures, rares and events nearby"], atlas = "VignetteKill" },

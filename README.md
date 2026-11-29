@@ -101,7 +101,7 @@ With the interface visible there are no alerts: the chat already shows everythin
 
 ![Map pin, herbs and ores, where you face, active quest, your corpse](docs/images/compass-en.png)
 
-A thin bar at the top of the screen with the directions and, as a golden beam, **your active quest** (the one you selected in the quest tracker or the quest log) with its distance. It is always there by default; check **Only while the interface is hidden** if you want it to appear only then.
+A thin bar at the top of the screen with the directions and, as a golden beam, **your active quest** (the one you selected in the quest tracker or the quest log) with its distance. At the base of the beam is the game's own quest pin: "..." while there's something to do, "?" when it's time to turn it in. It is always there by default; check **Only while the interface is hidden** if you want it to appear only then.
 
 You can change its **width**, **field of view**, **distance from the top**, **font size** and **opacity**, add a soft **shadow behind** it (for bright skies and fog), turn off the **tick marks** or the **diamond in the center**, and show the **distance in** meters or yards.
 
@@ -122,7 +122,7 @@ Beams point to what matters most; the small icons show their name and distance w
 - **Treasures, rares and events nearby**: the same ones the minimap shows.
 - **Nearest flight master** and **nearest inn** (of your faction or neutral).
 - **Party members**, in each one's class color.
-- **Other quests nearby** (off): the other quests in your log as small icons, showing where to do each one or, once done, where to turn it in. The 6 nearest.
+- **Other quests nearby** (off): the other quests in your log, with the game's quest pins, showing where to do each one or, once done, where to turn it in. The 6 nearest.
 
 #### Services
 
