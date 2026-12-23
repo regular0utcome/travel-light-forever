@@ -1,5 +1,5 @@
 -- Travel Light — janela de configurações: uma janela só, com guias na barra
--- lateral (Geral, Esconder, Voltar, Na tela, No mundo, Avisos, Bússola,
+-- lateral (Geral, Esconder, Voltar, Na tela, No mundo, Câmera, Avisos, Bússola,
 -- Marcadores, Serviços, Mapa e addons). Abre por /tl (ou /tl bussola, já na guia da bússola), pelo menu
 -- Opções > AddOns do jogo ou pelo botão de addons do minimapa.
 
@@ -99,6 +99,8 @@ local ABAS = {
     descricao = L["With the interface hidden, these parts stay visible. You can also point at any other part of the interface."] },
   { id = "mundo", nome = L["In the world"], titulo = L["Names, plates and gathering"],
     descricao = L["With the interface hidden, the world gets cleaner too. And what you can gather within reach can sparkle."] },
+  { id = "camera", nome = L["Camera"], titulo = L["Travel camera"],
+    descricao = L["While the interface is hidden, the camera pulls back a little and slowly tilts toward the horizon. It comes back with the interface."] },
   { id = "avisos", nome = L["Alerts"], titulo = L["Alerts where the chat is"],
     descricao = L["With the interface hidden, what matters shows up in a small alert and fades on its own."] },
   { id = "bussola", nome = L["Compass"], titulo = L["Compass"],
@@ -141,6 +143,7 @@ local function MontarGeral(p)
   Comando("/tl " .. L["toggle"], L["turns it on or off (good for a macro)"])
   Comando("/tl " .. L["show"], L["brings the interface back"])
   Comando("/tl " .. L["why"], L["what is happening right now"])
+  Comando("/tl " .. L["camera"], L["the travel camera, on or off"])
   Comando("/tl " .. L["compass"] .. " " .. L["test"], L["what the game shares with the compass here"])
 
   b:Secao(L["Keys"])
@@ -491,9 +494,9 @@ local function MontarMapa(p)
 
   local b = UI.Coluna(p, COL_B, y, COL_LARGURA)
   b:Secao(L["Other addons"])
-  b:Texto(L["Travel Light needs no other addon. FlareUI, GatherMate2 and Spoken are used when installed."],
+  b:Texto(L["Travel Light needs no other addon. FlareUI, GatherMate2, Spoken and Atmosphere are used when installed."],
     "GameFontHighlightSmall", 32)
-  b:Texto(L["Spoken on screen: see the On screen tab."], "GameFontDisableSmall", 16)
+  b:Texto(L["Spoken and Atmosphere on screen: see the On screen tab."], "GameFontDisableSmall", 16)
 end
 
 ---------------------------------------------------------------------------
@@ -548,7 +551,7 @@ local function MontarNaTela(p)
   a:Secao(L["Stays visible"])
   for _, e in ipairs(ns.ELEMENTOS_NA_TELA) do
     a:Caixa(e.nome, Ler(e.chave), Mudar(e.chave), e.dica)
-    a.y = a.y - 4
+    a.y = a.y - 6
   end
   a:Caixa(L["Spoken (player, transcript, subtitles)"], Ler("spoken"), Mudar("spoken"),
     L["With the interface hidden, Spoken's player, transcript and subtitles stay visible. Without Spoken installed, this option does nothing."])
@@ -608,6 +611,39 @@ local function MontarMundo(p)
   end, "GameFontHighlightSmall", 20)
   b:Texto(L["It marks the nearest herb, vein or corpse in front of you (the one the Interact key uses), in place of the game's small icon and name. For that, Travel Light turns on the game's \"interact with target\" settings outside combat, and puts yours back in combat and when you turn it off."],
     "GameFontDisableSmall", 58)
+end
+
+---------------------------------------------------------------------------
+-- Câmera de viagem (Camera.lua)
+---------------------------------------------------------------------------
+
+local function MontarCamera(p)
+  local y = p.y + 4
+  local a = UI.Coluna(p, COL_A, y, COL_LARGURA)
+  a:Secao(L["With the interface hidden"])
+  a:Caixa(L["Travel camera"], Ler("camera"), Mudar("camera"),
+    L["The camera pulls back and tilts toward the horizon while the interface is hidden, and comes back with it. Experimental."])
+  a:Deslizante(L["Pull back"], 0, 10, 1, Ler("cameraAfastar"), Mudar("cameraAfastar"),
+    Distancia,
+    L["How much farther the camera goes. If it is already as far as the game allows, only the tilt changes."])
+  a:Deslizante(L["Tilt toward the horizon"], 0, 100, 10, Ler("cameraInclinar"), Mudar("cameraInclinar"), Porcento,
+    L["How much the camera looks up toward the horizon, with your character lower on the screen. 0% = no tilt."])
+  a:Espaco(6)
+  a:Botao(L["Try it"], function() if ns.CameraTestar then ns.CameraTestar() end end, 160,
+    L["Hides the interface for 8 seconds with the travel camera, even while it is off."])
+  a:Espaco(8)
+  a:TextoVivo(function() return ns.CameraEstado and ns.CameraEstado() or "" end, "GameFontHighlightSmall", 34)
+
+  local b = UI.Coluna(p, COL_B, y, COL_LARGURA)
+  b:Secao(L["How it works"])
+  b:Texto(L["If you zoom in or out during the trip, the camera stays where you left it. The peek key doesn't bring it back; combat brings it back at once."],
+    "GameFontDisableSmall", 50)
+  b:Texto(L["The tilt uses the game's experimental camera (ActionCam). Travel Light keeps your camera settings and puts them back when the interface returns, even if the game closes with it hidden."],
+    "GameFontDisableSmall", 66)
+  b:Texto(L["When that camera turns on, the game shows an \"experimental features\" warning, which would be invisible with the interface hidden. So the first time the travel camera tilts, the warning stops showing until the next /reload."],
+    "GameFontDisableSmall", 80)
+  b:Texto(L["With DynamicCam on, the travel camera stays off: it takes care of the camera."],
+    "GameFontDisableSmall", 30)
 end
 
 ---------------------------------------------------------------------------
@@ -691,7 +727,7 @@ end
 
 local MONTAR = {
   geral = MontarGeral, esconder = MontarEsconder, voltar = MontarVoltar, natela = MontarNaTela,
-  mundo = MontarMundo, avisos = MontarAvisos, bussola = MontarBussola, marcadores = MontarMarcadores,
+  mundo = MontarMundo, camera = MontarCamera, avisos = MontarAvisos, bussola = MontarBussola, marcadores = MontarMarcadores,
   servicos = MontarServicos, mapa = MontarMapa,
 }
 

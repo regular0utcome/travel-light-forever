@@ -2,6 +2,18 @@
 
 All notable changes to Travel Light. The version is the one in `TravelLight.toc` and in the options window.
 
+## 1.26.0 (2026-12-23)
+
+- **Atmosphere stays on screen.** If you use the Atmosphere addon, its rain, snow, fog, leaves and other effects no longer fade out with the interface. On by default; turn it off in the On screen tab. Made for Atmosphere 2.0. Thanks to the player who suggested it on CurseForge!
+- **Travel camera** (new Camera tab, experimental, off by default): while the interface is hidden, the camera pulls back a little and slowly tilts toward the horizon, and it comes back with the interface.
+  - You choose how far it pulls back and how much it tilts. **Try it** shows it for 8 seconds without turning it on.
+  - If you zoom in or out during the trip, the camera stays where you left it. Combat brings it back at once.
+  - The tilt uses the game's experimental camera (ActionCam). Travel Light keeps your camera settings and puts them back, even if the game closes with the interface hidden. The first time the camera tilts, the game's "experimental features" warning stops showing until the next `/reload`.
+  - With DynamicCam on, the travel camera stays off.
+- `/tl camera` turns the travel camera on or off, and `/tl camera test` tries it.
+
+This version adds a new file: close the game and open it again after updating. A `/reload` is not enough.
+
 ## 1.25.0 (2026-11-28)
 
 New on the compass, all optional and off until you turn them on:

@@ -15,9 +15,10 @@ It needs no other addon, and everything is set in an options window inside the g
 - **The interface fades out while you walk**: after 10 seconds by default, on taxi flights too, and when you leave the game alone for a while.
 - **It comes back when you need it**: when you talk to an NPC, enter combat, open a window, type, or stand still for a few seconds.
 - **The minimap fades with the rest**, including the icons and quest areas that the game always draws at full strength.
-- **You choose what stays on screen**: the area name by default, and the minimap, the chat, the action bars or any other part of the interface if you want.
+- **You choose what stays on screen**: the area name by default, and the minimap, the chat, the action bars or any other part of the interface if you want. The Atmosphere addon's weather effects stay too.
 - **A cleaner world**: names over heads, health bars and the target circle leave with the interface.
 - **Gathering within reach sparkles**, for herbalists, miners and skinners.
+- **An optional travel camera** that pulls back and tilts toward the horizon while the interface is hidden.
 - **Small alerts where the chat is**, for whispers, attacks on your area and what you gather.
 - **A discreet compass** pointing to your active quest, your map pin, your corpse, gathering spots, rares, the nearest flight master, inn and services, and your party.
 - **Optional extras for the compass**: the other quests nearby, the area name, details when you hover a marker, a click to follow another quest, and `/way` to place a map pin at coordinates.
@@ -70,6 +71,8 @@ With the interface hidden, some parts can stay visible:
 
 - **Area name** (on): the name the game shows when you enter a zone or an area.
 - **Minimap**, **Your character**, **Target and focus**, **Buffs and debuffs**, **Quest tracker**, **Chat**, **Action bars**, **Experience and reputation bars**, **Game menu and bags** (off).
+- **Atmosphere** (on): with the Atmosphere addon installed, its rain, snow, fog, leaves and other effects stay on screen.
+- **Spoken** (on): with Spoken installed, its player, transcript and subtitles stay on screen.
 - **Your own picks**: click **Pick on screen...**, point at any part of the interface (another addon's window, a bar, a button...) and click it. The mouse wheel switches between the part under the mouse and the bigger parts that hold it; right-click or Esc cancels.
 
 ### In the world
@@ -84,6 +87,18 @@ With the interface hidden, the world gets cleaner too. These leave with the inte
 They are game settings: Travel Light keeps yours and puts them back, even if the game closes while the interface is hidden.
 
 **Gathering within reach**: if you have Herbalism, Mining or Skinning, the nearest herb, vein or corpse to skin in front of you gets **sparkles** and an **icon in a ring**: gold when you can gather it, grey while it is still too far. To find it, Travel Light turns on the game's "interact with target" settings outside combat, and puts yours back in combat and when you turn the highlight off.
+
+### Camera
+
+**Travel camera** (off, experimental): while the interface is hidden, the camera pulls back a little and slowly tilts toward the horizon. It comes back with the interface.
+
+- **Pull back**: how much farther the camera goes (5 m), up to the farthest the game allows.
+- **Tilt toward the horizon**: how much the camera looks up, with your character lower on the screen (50%; 0% = no tilt).
+- **Try it** hides the interface for 8 seconds with the travel camera, even while it is off.
+
+If you zoom in or out during the trip, the camera stays where you left it. The peek key doesn't bring it back; combat brings it back at once. In first person, the camera stays as it is.
+
+The tilt uses the game's experimental camera (ActionCam). Travel Light keeps your camera settings and puts them back when the interface returns, even if the game closes with it hidden. When that camera turns on, the game shows an "experimental features" warning, which would be invisible with the interface hidden, so the first time the travel camera tilts, that warning stops showing until the next `/reload`.
 
 ### Alerts
 
@@ -159,6 +174,7 @@ Type `/tl` or `/travellight`. Every command also works in Portuguese (in parenth
 | `/tl glow` (`brilho`) | What the gathering highlight sees right now |
 | `/tl perf` (`desempenho`) | Measures how heavy the addon is (walk until the interface hides) |
 | `/tl way 45.3 67.8 [name]` (`caminho`) | Puts the map pin at those coordinates, with an optional name. A zone name before the numbers picks another zone; `/tl way clear` removes the pin |
+| `/tl camera` | Turns the travel camera on or off; `/tl camera test` (`teste`) tries it for 8 seconds |
 | `/way ...` | The same, unless another addon (TomTom, for example) already uses `/way` |
 | `/tl help` (`ajuda`) | Lists the commands |
 
@@ -176,11 +192,13 @@ Travel Light needs no other addon. When these are installed, it makes use of the
 
 - **GatherMate2**: in zones where it has data, its herb and ore spots are used on the compass.
 - **FlareUI**: the zone map can wear the same border as FlareUI's minimap, and alerts appear in FlareUI's chat frame.
+- **Atmosphere**: its weather and ambience effects stay on screen with the interface hidden (option in the On screen tab).
 - **Spoken**: its player, transcript and subtitles stay on screen with the interface hidden (option in the On screen tab).
 - **DialogueUI**: Travel Light doesn't get in the way of its conversations, and the compass steps aside while they last.
 - **TomTom**: `/way` stays TomTom's; Travel Light's version is `/tl way`.
+- **DynamicCam**: it takes care of the camera, so Travel Light's travel camera stays off.
 
-Windows from other addons fade with the interface, since they are part of it.
+Windows from other addons fade with the interface, since they are part of it. To keep one on screen, use **Pick on screen...** in the On screen tab.
 
 ## Good to know
 

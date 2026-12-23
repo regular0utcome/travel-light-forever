@@ -1122,6 +1122,7 @@ NOMES_PARTES = {
   bussolaDesenho = L["compass: drawing"],
   bussolaSurgir = L["compass: appearing"],
   mundo = L["names and plates (game settings)"],
+  camera = L["travel camera"],
   natela = L["parts kept on screen"],
   brilho = L["gathering marker"],
   avisos = L["alerts"],
@@ -1242,6 +1243,7 @@ local SINONIMOS = {
   opacity = "opacidade", why = "porque", status = "porque",
   glow = "brilho", perf = "desempenho", performance = "desempenho",
   minimap = "minimapa", help = "ajuda", way = "caminho",
+  ["câmera"] = "camera", cam = "camera",
 }
 
 local function Ajuda()
@@ -1258,6 +1260,7 @@ local function Ajuda()
   print(L["  /tl glow  what the gathering marker sees right now"])
   print(L["  /tl perf  measures how heavy the addon is (walk until the interface hides)"])
   print(L["  /tl way 45.3 67.8 name  puts the map pin there (also /way, if no other addon uses it)"])
+  print(L["  /tl camera  turns the travel camera on or off (/tl camera test: try it for 8 s)"])
 end
 
 SLASH_TRAVELLIGHT1 = "/tl"
@@ -1334,14 +1337,15 @@ function ns.DB() return DB end
 function ns.Motivo() return motivoAtual end
 function ns.MostrarAgora() MostrarAgora() end
 function ns.Escondida() return escondida end
+function ns.Espiando() return espiando end
 function ns.AoAcordar(f, nome) table.insert(aoAcordar, f); nomeAoAcordar[#aoAcordar] = nome end
 function ns.AoEsconder(f, nome) table.insert(aoEsconder, f); nomeAoEsconder[#aoEsconder] = nome end
 
 -- Esconde a interface por alguns segundos para ver como fica.
-function ns.Previsualizar()
+function ns.Previsualizar(segundos)
   if not DB then return end
   movendoDesde = nil
-  previaAte = GetTime() + DB.saida + 1.5
+  previaAte = GetTime() + (tonumber(segundos) or (DB.saida + 1.5))
 end
 
 -- Depois de mudar uma opção: aplica já.
@@ -1355,6 +1359,7 @@ function ns.Reaplicar()
   if ns.NaTelaReaplicar then pcall(ns.NaTelaReaplicar) end
   if ns.BrilhoReaplicar then pcall(ns.BrilhoReaplicar) end
   if ns.MapaZonaReaplicar then pcall(ns.MapaZonaReaplicar) end
+  if ns.CameraReaplicar then pcall(ns.CameraReaplicar) end
 end
 
 -- Exposto para testes.

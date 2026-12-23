@@ -15,9 +15,10 @@ Não depende de nenhum outro addon, e tudo se ajusta numa janela de opções den
 - **A interface some enquanto você anda**: depois de 10 segundos (ajustável), também em voo de táxi, e quando você deixa o jogo parado por um tempo.
 - **Ela volta quando você precisa**: ao falar com um NPC, entrar em combate, abrir uma janela, digitar ou ficar alguns segundos parado.
 - **O minimapa some junto**, inclusive os ícones e as áreas de missão que o jogo sempre desenha com força total.
-- **Você escolhe o que fica na tela**: o nome da área já vem ligado, e dá para manter o minimapa, o chat, as barras de ação ou qualquer outra parte da interface.
+- **Você escolhe o que fica na tela**: o nome da área já vem ligado, e dá para manter o minimapa, o chat, as barras de ação ou qualquer outra parte da interface. Os efeitos de clima do addon Atmosphere também ficam.
 - **Um mundo mais limpo**: nomes sobre as cabeças, barras de vida e o círculo do alvo somem junto com a interface.
 - **A coleta ao seu alcance cintila**, para herboristas, mineradores e esfoladores.
+- **Uma câmera de viagem opcional**, que se afasta e se inclina para o horizonte enquanto a interface está escondida.
 - **Avisos pequenos no lugar do chat** para sussurros, ataques à sua região e o que você colhe.
 - **Uma bússola discreta** que aponta a missão ativa, o alfinete do mapa, o seu corpo, lugares de coleta, raros, o mestre de voo, a estalagem e os serviços mais próximos, e o seu grupo.
 - **Extras opcionais na bússola**: as outras missões por perto, o nome da área, detalhes ao passar o mouse num marcador, um clique para seguir outra missão e o `/way`, que põe o alfinete do mapa em coordenadas.
@@ -78,6 +79,8 @@ Com a interface escondida, algumas partes podem continuar visíveis:
 
 - **Nome da área** (ligado): o nome que o jogo mostra quando você entra numa zona ou numa área.
 - **Minimapa**, **Seu personagem**, **Alvo e foco**, **Bônus e penalidades**, **Acompanhamento de missões**, **Chat**, **Barras de ação**, **Barras de experiência e reputação**, **Menu do jogo e bolsas** (desligados).
+- **Atmosphere** (ligado): com o addon Atmosphere instalado, a chuva, a neve, a neblina, as folhas e os outros efeitos dele continuam na tela.
+- **Spoken** (ligado): com o Spoken instalado, o player, a transcrição e as legendas dele continuam na tela.
 - **Suas escolhas**: clique em **Escolher na tela...**, aponte qualquer parte da interface (a janela de outro addon, uma barra, um botão...) e clique nela. A roda do mouse alterna entre a parte sob o mouse e as partes maiores que a contêm; botão direito ou Esc cancela.
 
 ### No mundo
@@ -92,6 +95,18 @@ Com a interface escondida, o mundo também fica mais limpo. Estes somem com a in
 São configurações do jogo: o Travel Light guarda as suas e devolve, mesmo se o jogo fechar com a interface escondida.
 
 **Coleta ao alcance**: se você tem Herborismo, Mineração ou Esfolamento, a erva, o veio ou o corpo para esfolar mais próximo à sua frente ganha **faíscas** e um **ícone num anel**: dourado quando dá para colher, cinza enquanto ainda está longe. Para achar o objeto, o Travel Light liga os ajustes de "interagir com o alvo" do jogo fora de combate, e devolve os seus no combate e quando você desliga o realce.
+
+### Câmera
+
+**Câmera de viagem** (desligado, experimental): com a interface escondida, a câmera se afasta um pouco e se inclina devagar para o horizonte. Ela volta junto com a interface.
+
+- **Afastar**: quanto a câmera se afasta (5 m), até o máximo que o jogo permite.
+- **Inclinar para o horizonte**: quanto a câmera levanta o olhar, com o seu personagem mais embaixo na tela (50%; 0% = sem inclinar).
+- **Experimente** esconde a interface por 8 segundos com a câmera de viagem, mesmo com ela desligada.
+
+Se você mexer no zoom durante a viagem, a câmera fica onde você deixou. A tecla de espiar não traz a câmera de volta; o combate traz na hora. Em primeira pessoa, a câmera fica como está.
+
+A inclinação usa a câmera experimental do jogo (ActionCam). O Travel Light guarda as suas configurações de câmera e as devolve quando a interface volta, mesmo se o jogo fechar com ela escondida. Quando essa câmera liga, o jogo mostra um aviso de "recursos experimentais", que ficaria invisível com a interface escondida; por isso, na primeira vez que a câmera de viagem inclina, esse aviso deixa de aparecer até o próximo `/reload`.
 
 ### Avisos
 
@@ -167,6 +182,7 @@ Digite `/tl` ou `/travellight`. Todo comando também funciona em inglês (entre 
 | `/tl brilho` (`glow`) | O que o realce de coleta está vendo agora |
 | `/tl desempenho` (`perf`) | Mede o quanto o addon pesa (ande até a interface sumir) |
 | `/tl caminho 45,3 67,8 [nome]` (`way`) | Põe o alfinete do mapa nessas coordenadas, com um nome se quiser. Um nome de zona antes dos números escolhe outra zona; `/tl caminho limpar` tira o alfinete |
+| `/tl camera` | Liga ou desliga a câmera de viagem; `/tl camera teste` (`test`) experimenta por 8 segundos |
 | `/way ...` | O mesmo, a não ser que outro addon (o TomTom, por exemplo) já use o `/way` |
 | `/tl ajuda` (`help`) | Lista os comandos |
 
@@ -184,11 +200,13 @@ O Travel Light não precisa de nenhum outro addon. Quando estes estão instalado
 
 - **GatherMate2**: nas zonas em que ele tem dados, os lugares de ervas e minérios dele aparecem na bússola.
 - **FlareUI**: o mapa da zona pode usar a mesma borda do minimapa do FlareUI, e os avisos aparecem no quadro do chat do FlareUI.
+- **Atmosphere**: os efeitos de clima e ambiente continuam na tela com a interface escondida (opção na guia Na tela).
 - **Spoken**: o player, a transcrição e as legendas continuam na tela com a interface escondida (opção na guia Na tela).
 - **DialogueUI**: o Travel Light não atrapalha as conversas dele, e a bússola sai da frente enquanto elas duram.
 - **TomTom**: o `/way` continua sendo do TomTom; o do Travel Light é o `/tl caminho`.
+- **DynamicCam**: ele cuida da câmera, então a câmera de viagem do Travel Light fica desligada.
 
-As janelas de outros addons somem junto com a interface, porque fazem parte dela.
+As janelas de outros addons somem junto com a interface, porque fazem parte dela. Para manter uma na tela, use **Escolher na tela...** na guia Na tela.
 
 ## Bom saber
 

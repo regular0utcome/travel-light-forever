@@ -1,6 +1,7 @@
 -- Travel Light — o que fica na tela com a interface escondida. O nome da área (o
 -- letreiro da Blizzard ao entrar numa região) vem ligado; o resto (minimapa,
--- quadro do personagem, alvo, buffs, missões, chat, barras...) você escolhe.
+-- quadro do personagem, alvo, buffs, missões, chat, barras...) você escolhe. Os
+-- efeitos do addon Atmosphere também ficam (vem ligado).
 -- Dá também para apontar uma parte qualquer da interface com o seletor.
 --
 -- Cada parte escolhida passa a ignorar a transparência do UIParent enquanto a
@@ -21,7 +22,19 @@ local function QuadrosDoChat()
   return quadrosDoChat
 end
 
--- chave no TravelLightDB, nome na janela, quadros (por nome)
+-- Atmosphere (chuva, neve, neblina, folhas...): tudo é desenhado dentro de um
+-- quadro só, de tela cheia e sem nome, filho do UIParent (Atmosphere 2.0). A opção
+-- dele "efeitos com a interface escondida" vale só para o Alt+Z.
+local telaDoAtmosphere = {}
+local function QuadrosDoAtmosphere()
+  local a = _G.Atmosphere
+  local desenho = type(a) == "table" and a.Render
+  telaDoAtmosphere[1] = type(desenho) == "table" and type(desenho.root) == "table" and desenho.root or nil
+  return telaDoAtmosphere
+end
+
+-- chave no TravelLightDB, nome na janela, quadros (por nome, ou o próprio quadro);
+-- dono: o addon dono do quadro também mexe no "ignorar a transparência" dele.
 ns.ELEMENTOS_NA_TELA = {
   { id = "area", chave = "manterArea", nome = L["Area name"],
     dica = L["The name the game shows when you enter a zone or an area. Only the name: the PvP line under it stays hidden."],
@@ -49,9 +62,12 @@ ns.ELEMENTOS_NA_TELA = {
       "MainMenuExpBar", "ReputationWatchBar" } },
   { id = "menu", chave = "manterMenu", nome = L["Game menu and bags"],
     quadros = { "MicroMenuContainer", "MicroMenu", "BagsBar", "MicroButtonAndBagsBar", "FlareUI_BagBarToggle" } },
+  { id = "atmosphere", chave = "manterAtmosphere", nome = L["Atmosphere (weather and ambience)"],
+    dica = L["Rain, snow, fog, leaves and the other effects of the Atmosphere addon stay on screen with the interface hidden. Without Atmosphere installed, this option does nothing."],
+    quadros = QuadrosDoAtmosphere, dono = true },
 }
 
-local PADRAO = { manterArea = true }
+local PADRAO = { manterArea = true, manterAtmosphere = true }
 for _, e in ipairs(ns.ELEMENTOS_NA_TELA) do
   if ns.PADRAO[e.chave] == nil then ns.PADRAO[e.chave] = PADRAO[e.chave] or false end
 end
@@ -77,12 +93,34 @@ local mantidos = {}   -- quadro → se ignorava a transparência do pai antes
 local apagados = {}   -- texto → transparência de antes (a linha de PvP sob o nome da área)
 local LINHAS_PVP = { "PVPInfoTextString", "PVPArenaTextString" }
 
+local nosso = false      -- a mudança acontecendo agora é nossa
+local function Ignorar(f, sim)
+  nosso = true
+  local ok = pcall(f.SetIgnoreParentAlpha, f, sim)
+  nosso = false
+  return ok
+end
+
+-- O dono do quadro mudou o "ignorar" enquanto o mantemos (a cena de AFK do
+-- Atmosphere liga e desliga): fica guardado para a hora de soltar, e o quadro
+-- continua na tela.
+local vigiados = {}
+local function Vigiar(f)
+  if vigiados[f] or type(hooksecurefunc) ~= "function" then return end
+  vigiados[f] = true
+  pcall(hooksecurefunc, f, "SetIgnoreParentAlpha", function(quadro, sim)
+    if nosso or mantidos[quadro] == nil then return end
+    mantidos[quadro] = sim and true or false
+    if not sim then Ignorar(quadro, true) end
+  end)
+end
+
 local function Manter(f)
   if mantidos[f] ~= nil or type(f) ~= "table" or type(f.SetIgnoreParentAlpha) ~= "function" then return end
   local okF, proibido = pcall(f.IsForbidden, f)
   if okF and proibido then return end
   local ok, antes = pcall(f.IsIgnoringParentAlpha, f)
-  if not pcall(f.SetIgnoreParentAlpha, f, true) then return end
+  if not Ignorar(f, true) then return end
   mantidos[f] = (ok and antes) and true or false
   ns.Excecoes[f] = true
 end
@@ -90,7 +128,7 @@ end
 local function Soltar(f)
   local antes = mantidos[f]
   if antes == nil then return end
-  pcall(f.SetIgnoreParentAlpha, f, antes)
+  Ignorar(f, antes)
   ns.Excecoes[f] = nil
   mantidos[f] = nil
 end
@@ -126,9 +164,12 @@ local function Escolhidos()
   if not db then return quero end
   for _, e in ipairs(ns.ELEMENTOS_NA_TELA) do
     if db[e.chave] then
-      for _, nome in ipairs(Nomes(e)) do
-        local f = _G[nome]
-        if type(f) == "table" then quero[f] = true end
+      for _, q in ipairs(Nomes(e)) do
+        local f = type(q) == "table" and q or _G[q]
+        if type(f) == "table" then
+          quero[f] = true
+          if e.dono then Vigiar(f) end
+        end
       end
     end
   end
